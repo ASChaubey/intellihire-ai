@@ -167,6 +167,7 @@ st.markdown(
     <div class="hero-header">
         <h1>💼 {APP_NAME}</h1>
         <p>{APP_SUBTITLE} • Simple, Explainable & AI-Powered Candidate Triage</p>
+        <p style="font-size: 12px; margin-top: 8px; color: #C4B5FD;">Developed by <b style="color: #FFFFFF;">Ashish Chaubey</b> | <a href="https://github.com/ASChaubey/intellihire-ai" target="_blank" style="color: #FDE68A; text-decoration: none;">⭐ View on GitHub</a></p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -214,8 +215,18 @@ with st.sidebar:
         st.success(f"Loaded {len(loaded)} sample resumes (PDF)!")
         st.rerun()
 
-    st.markdown("---")
+    st.markdown("""---""")
     st.caption(f"v{APP_VERSION} • SQLite Active")
+    st.markdown(
+        """
+        <div style="text-align: center; padding: 8px 0; margin-top: 10px; border-top: 1px solid #E2E8F0;">
+            <span style="font-size: 12px; color: #64748B;">Developed by</span><br>
+            <span style="font-size: 14px; font-weight: 700; color: #2563EB;">Ashish Chaubey</span><br>
+            <a href="https://github.com/ASChaubey/intellihire-ai" target="_blank" style="font-size: 11px; color: #7C3AED; text-decoration: none;">📂 GitHub Repository</a>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # ==============================================================================
