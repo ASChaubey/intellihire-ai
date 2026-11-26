@@ -1,5 +1,9 @@
 # 💼 IntelliHire AI – Smart Resume Screening System
 
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://intellihire-ai-btvsawwywsvtnrneqfuexx.streamlit.app)
+
+🌐 **Live Demo:** [https://intellihire-ai-btvsawwywsvtnrneqfuexx.streamlit.app](https://intellihire-ai-btvsawwywsvtnrneqfuexx.streamlit.app)
+
 A modern, beginner-friendly, and explainable AI-powered Resume Screening & Talent Intelligence System built with **Python, Streamlit, Scikit-Learn (TF-IDF), SQLite, and Plotly**.
 
 Designed specifically for recruiters and students to demonstrate in **BTech Minor / Major Projects, College Viva, and Technical Interviews**.
