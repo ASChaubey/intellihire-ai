@@ -174,3 +174,38 @@ def get_overall_database_metrics() -> Dict[str, Any]:
         "total_shortlisted": total_shortlisted,
         "lifetime_avg_score": lifetime_avg_score,
     }
+
+
+def delete_session(session_id: str):
+    """Deletes a screening session and all its associated candidate results."""
+    init_database()
+    db_path = get_db_path()
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM candidate_results WHERE session_id = ?", (session_id,))
+    cursor.execute("DELETE FROM screening_sessions WHERE session_id = ?", (session_id,))
+    conn.commit()
+    conn.close()
+
+
+def delete_candidate(candidate_id: int):
+    """Deletes a single candidate evaluation record by ID."""
+    init_database()
+    db_path = get_db_path()
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM candidate_results WHERE id = ?", (candidate_id,))
+    conn.commit()
+    conn.close()
+
+
+def clear_all_records():
+    """Deletes all sessions and candidate screening records from SQLite."""
+    init_database()
+    db_path = get_db_path()
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM candidate_results")
+    cursor.execute("DELETE FROM screening_sessions")
+    conn.commit()
+    conn.close()

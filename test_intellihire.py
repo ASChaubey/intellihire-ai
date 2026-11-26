@@ -6,11 +6,13 @@ resume doctor, interview questions, consistency alerts, and SQLite persistence.
 import os
 import unittest
 from database import (
+    clear_all_records,
+    delete_session,
+    get_all_sessions,
     get_overall_database_metrics,
+    get_session_candidates,
     init_database,
     save_screening_session,
-    get_all_sessions,
-    get_session_candidates,
 )
 from src.features.consistency_checker import check_resume_consistency
 from src.features.interview_generator import generate_interview_questions

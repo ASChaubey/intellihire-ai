@@ -18,6 +18,9 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from database import (
+    clear_all_records,
+    delete_candidate,
+    delete_session,
     get_all_sessions,
     get_overall_database_metrics,
     get_session_candidates,
@@ -448,7 +451,13 @@ elif nav == "3. 🎯 Resume Screening":
     # Step 3: Candidate Ranking Table
     if st.session_state.screening_results:
         st.markdown("---")
-        st.markdown("### 🏆 Candidate Rankings (Highest to Lowest Match)")
+        c_rank_head, c_rank_clear = st.columns([8, 3])
+        with c_rank_head:
+            st.markdown("### 🏆 Candidate Rankings (Highest to Lowest Match)")
+        with c_rank_clear:
+            if st.button("🗑️ Clear Active Results", type="secondary", use_container_width=True):
+                st.session_state.screening_results = []
+                st.rerun()
 
         candidates = st.session_state.screening_results
 
@@ -723,9 +732,17 @@ elif nav == "9. 📜 Screening History":
     if not sessions:
         st.info("No past sessions found in SQLite database.")
     else:
+        col_s1, col_s2 = st.columns([8, 3])
         session_options = {f"{s['session_id']} - {s['job_title']} ({s['total_resumes']} Resumes, Avg: {s['average_score']}%)": s["session_id"] for s in sessions}
-        selected_session_key = st.selectbox("Select Past Screening Session to Inspect:", list(session_options.keys()))
-        selected_session_id = session_options[selected_session_key]
+        with col_s1:
+            selected_session_key = st.selectbox("Select Past Screening Session to Inspect:", list(session_options.keys()))
+            selected_session_id = session_options[selected_session_key]
+        with col_s2:
+            st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+            if st.button("🗑️ Delete This Session", type="secondary", use_container_width=True):
+                delete_session(selected_session_id)
+                st.success(f"Deleted session {selected_session_id}!")
+                st.rerun()
 
         candidates = get_session_candidates(selected_session_id)
         st.markdown(f"#### Candidates from Session `{selected_session_id}` ({len(candidates)} records)")
@@ -742,6 +759,15 @@ elif nav == "9. 📜 Screening History":
                     "Missing Skills": ", ".join(c["missing_skills"]),
                 })
             st.dataframe(pd.DataFrame(records), use_container_width=True, hide_index=True)
+
+        st.markdown("---")
+        with st.expander("⚠️ Danger Zone: Clear Entire Database History"):
+            st.write("This will permanently delete all saved screening sessions and candidate results from the local SQLite database.")
+            if st.button("🗑️ Delete All Database Records", type="secondary"):
+                clear_all_records()
+                st.session_state.screening_results = []
+                st.success("All past screening records deleted from SQLite database!")
+                st.rerun()
 
 
 # ==============================================================================
