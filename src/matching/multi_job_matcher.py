@@ -11,8 +11,8 @@ from ..nlp.jd_analyzer import analyze_job_description
 
 def match_against_multiple_jobs(resume_text: str, candidate_profile: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
-    Evaluates candidate against all 4 standard job profiles.
-    Returns sorted list from highest to lowest matching role.
+    Evaluates candidate against all standard job profiles.
+    Returns sorted list from highest to lowest matching role with salary and eligibility details.
     """
     results = []
     for role_name, data in SAMPLE_JOB_DESCRIPTIONS.items():
@@ -24,14 +24,30 @@ def match_against_multiple_jobs(resume_text: str, candidate_profile: Dict[str, A
             jd_text=jd_text,
             required_skills=jd_analysis["required_skills"]
         )
+        score = eval_res["match_score"]
+        if score >= 65.0:
+            eligibility_verdict = "🎉 Strongly Eligible (High Match)"
+            is_eligible = True
+        elif score >= 40.0:
+            eligibility_verdict = "✅ Eligible (Good Foundation with minor skill gaps)"
+            is_eligible = True
+        else:
+            eligibility_verdict = "⚠️ Potential Match (Requires Upskilling)"
+            is_eligible = False
+
         results.append({
             "role": role_name,
-            "title": data["title"],
-            "experience": data["experience"],
-            "match_score": eval_res["match_score"],
+            "title": data.get("title", role_name),
+            "experience": data.get("experience", "0 - 2 Years"),
+            "salary_fresher": data.get("salary_fresher", "₹3.5 LPA - ₹6.0 LPA"),
+            "salary_experienced": data.get("salary_experienced", "₹8.0 LPA - ₹15.0 LPA"),
+            "target_companies": data.get("target_companies", "IT Services & Tech Startups"),
+            "match_score": score,
             "matched_skills": eval_res["matched_skills"],
             "missing_skills": eval_res["missing_skills"],
             "status": eval_res["status"],
+            "eligibility_verdict": eligibility_verdict,
+            "is_eligible": is_eligible,
         })
 
     results.sort(key=lambda x: x["match_score"], reverse=True)

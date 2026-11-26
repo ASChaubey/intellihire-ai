@@ -369,105 +369,236 @@ elif nav == "2. 📤 Upload Resumes":
 
 
 # ==============================================================================
-# PAGE 3: RESUME SCREENING & RANKING
+# PAGE 3: RESUME SCREENING & JOB ELIGIBILITY
 # ==============================================================================
 elif nav == "3. 🎯 Resume Screening":
-    st.markdown("### 🎯 Screen Resumes Against Job Description")
+    st.markdown("### 🎯 Smart Resume Screening & Career Fit Finder")
+    st.caption("Auto-detects jobs you are eligible for based on your resume, or screen candidates against a selected role.")
 
-    # Step 1: Job Description Input & Sample Selector
-    st.markdown("#### 1. Define Target Job Description")
-    col_jd1, col_jd2 = st.columns([4, 6])
-    with col_jd1:
-        sample_choice = st.selectbox(
-            "Choose a Sample Job Role or Custom:",
-            ["Custom Job Description"] + list(SAMPLE_JOB_DESCRIPTIONS.keys()),
-            index=1,
+    if not st.session_state.uploaded_docs:
+        st.info("👋 Pehle resume upload karein (Page '2. 📤 Upload Resumes') ya left sidebar mein **'Load 4 Sample Resumes'** button dabayein!")
+    else:
+        screening_mode = st.radio(
+            "Screening Mode Chunein:",
+            [
+                "🤖 Auto-Detect Eligible Jobs & Salary (Resume se khud detect karega)",
+                "🎯 Target Specific Job Role (Ek specific job role select karke screen karein)",
+            ],
+            index=0,
+            horizontal=True,
         )
-        if sample_choice != "Custom Job Description":
-            st.session_state.current_jd_title = sample_choice
-            st.session_state.current_jd_text = SAMPLE_JOB_DESCRIPTIONS[sample_choice]["description"]
 
-    with col_jd2:
-        jd_input = st.text_area(
-            "Job Description Text",
-            value=st.session_state.current_jd_text,
-            height=160,
-        )
-        st.session_state.current_jd_text = jd_input
+        # ----------------------------------------------------------------------
+        # MODE 1: AUTO-DETECT ELIGIBLE JOBS FROM RESUME
+        # ----------------------------------------------------------------------
+        if screening_mode == "🤖 Auto-Detect Eligible Jobs & Salary (Resume se khud detect karega)":
+            doc_names = [d.filename for d in st.session_state.uploaded_docs]
+            sel_doc_name = st.selectbox("Apna Resume Select Karein:", doc_names)
+            chosen_doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc_name)
+            profile = parse_resume_profile(chosen_doc.text, chosen_doc.filename)
 
-    # Step 2: Screen Action Button
-    st.markdown("<br>", unsafe_allow_html=True)
-    if st.button("🚀 Analyze & Rank Resumes", type="primary", use_container_width=True):
-        if not st.session_state.uploaded_docs:
-            st.error("Please upload resumes or load sample resumes first!")
-        elif not jd_input.strip():
-            st.error("Please enter a Job Description!")
-        else:
-            with st.spinner("Extracting skills, computing TF-IDF similarity, and ranking candidates..."):
-                jd_analysis = analyze_job_description(jd_input)
-                req_skills = jd_analysis["required_skills"]
+            # Match against all standard industry jobs
+            career_matches = match_against_multiple_jobs(chosen_doc.text, profile)
 
-                results = []
-                for doc in st.session_state.uploaded_docs:
-                    profile = parse_resume_profile(doc.text, doc.filename)
-                    match_data = evaluate_resume_match(
-                        resume_text=doc.text,
-                        candidate_profile=profile,
-                        jd_text=jd_input,
-                        required_skills=req_skills,
+            st.markdown(
+                f"""
+                <div class="app-box" style="border-left: 5px solid #2563EB; background-color: #F8FAFC;">
+                    <h3 style="margin: 0; color: #0F172A;">
+                        🎯 According to your resume, you are eligible for the following jobs:
+                    </h3>
+                    <p style="margin: 6px 0 0 0; color: #64748B; font-size: 14px;">
+                        Candidate: <b>{profile['name']}</b> • Extracted Skills: <b>{len(profile['skills'])} skills detected</b>
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            for idx, m in enumerate(career_matches, start=1):
+                score = m["match_score"]
+                status_color = "#10B981" if score >= 65 else ("#F59E0B" if score >= 40 else "#64748B")
+
+                with st.container():
+                    st.markdown(
+                        f"""
+                        <div class="app-box" style="margin-bottom: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
+                                <div>
+                                    <h3 style="margin: 0; color: #0F172A;">#{idx} {m['role']} ({m['title']})</h3>
+                                    <div style="margin-top: 6px;">
+                                        <span class="badge" style="background-color: #EDE9FE; color: #6D28D9; font-size: 13px; padding: 5px 12px;">
+                                            {m['eligibility_verdict']}
+                                        </span>
+                                        <span class="badge badge-blue" style="font-size: 13px; padding: 5px 12px;">
+                                            Required Experience: {m['experience']}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div style="text-align: right; min-width: 240px; margin-top: 8px;">
+                                    <div style="font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase;">Expected Salary Range</div>
+                                    <div style="font-size: 20px; font-weight: 800; color: #10B981;">{m['salary_fresher']}</div>
+                                    <div style="font-size: 12px; color: #2563EB; font-weight: 600;">Exp: {m['salary_experienced']}</div>
+                                    <div style="font-size: 22px; font-weight: 800; color: {status_color}; margin-top: 4px;">{score:.1f}% Match</div>
+                                </div>
+                            </div>
+                        """,
+                        unsafe_allow_html=True,
                     )
-                    results.append({
-                        "name": profile["name"],
-                        "email": profile["email"],
-                        "filename": doc.filename,
-                        "match_score": match_data["match_score"],
-                        "skill_score": match_data["skill_score"],
-                        "semantic_score": match_data["semantic_score"],
-                        "matched_skills": match_data["matched_skills"],
-                        "missing_skills": match_data["missing_skills"],
-                        "status": match_data["status"],
-                        "experience": profile["experience"],
-                        "education": profile["education"],
-                        "projects": profile["projects"],
-                        "explanation": match_data["explanation"],
-                        "raw_text": doc.text,
-                        "profile": profile,
-                    })
 
-                # Sort descending
-                results.sort(key=lambda x: x["match_score"], reverse=True)
-                st.session_state.screening_results = results
+                    st.progress(min(1.0, score / 100.0))
 
-                # Save session to SQLite
-                session_id = f"SESSION-{str(uuid.uuid4())[:8].upper()}"
-                save_screening_session(
-                    session_id=session_id,
-                    job_title=st.session_state.current_jd_title,
-                    job_description=jd_input,
-                    candidates=results,
+                    col_m1, col_m2 = st.columns([6, 6])
+                    with col_m1:
+                        st.markdown("##### 🛠️ Matched Skills (Aapke resume mein ye skills mili):")
+                        if m["matched_skills"]:
+                            st.markdown(" ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in m["matched_skills"]]), unsafe_allow_html=True)
+                        else:
+                            st.caption("No required skills matched.")
+
+                        st.markdown("##### 🚀 Skills to Learn for Higher Package:")
+                        if m["missing_skills"]:
+                            st.markdown(" ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in m["missing_skills"]]), unsafe_allow_html=True)
+                        else:
+                            st.success("Complete skill coverage! No missing skills.")
+
+                    with col_m2:
+                        st.markdown("##### 🏢 Target Companies Hiring:")
+                        st.info(f"🏛️ **Hiring Companies:** {m['target_companies']}")
+
+                    st.markdown("</div>", unsafe_allow_html=True)
+
+        # ----------------------------------------------------------------------
+        # MODE 2: SCREEN ALL RESUMES AGAINST A SPECIFIC ROLE
+        # ----------------------------------------------------------------------
+        else:
+            col_sel1, col_sel2 = st.columns([5, 7])
+            with col_sel1:
+                selected_role = st.selectbox(
+                    "Select Target Job Role:",
+                    list(SAMPLE_JOB_DESCRIPTIONS.keys()),
+                    index=0,
                 )
-                st.success(f"Screening complete! Saved session `{session_id}` to SQLite.")
+                role_info = SAMPLE_JOB_DESCRIPTIONS[selected_role]
+                st.session_state.current_jd_title = selected_role
+                st.session_state.current_jd_text = role_info["description"]
 
-    # Step 3: Candidate Ranking Table
-    if st.session_state.screening_results:
-        st.markdown("---")
-        c_rank_head, c_rank_clear = st.columns([8, 3])
-        with c_rank_head:
-            st.markdown("### 🏆 Candidate Rankings (Highest to Lowest Match)")
-        with c_rank_clear:
-            if st.button("🗑️ Clear Active Results", type="secondary", use_container_width=True):
-                st.session_state.screening_results = []
-                st.rerun()
-
-        candidates = st.session_state.screening_results
-
-        # Recruiter Interactive Status Update Table
-        for rank, c in enumerate(candidates, start=1):
-            with st.container():
+            with col_sel2:
                 st.markdown(
                     f"""
-                    <div class="app-box">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                    <div style="background-color: #F8FAFC; padding: 12px 16px; border-radius: 8px; border: 1px solid #E2E8F0; margin-top: 14px;">
+                        <b>Selected Role:</b> {role_info['title']}<br>
+                        <b>Fresher Salary:</b> <span style="color: #10B981; font-weight: 700;">{role_info['salary_fresher']}</span> | 
+                        <b>Experience:</b> {role_info['experience']}
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            with st.expander("📝 View or Edit Job Description (Optional)", expanded=False):
+                jd_custom = st.text_area("Underlying Job Description Text", value=st.session_state.current_jd_text, height=130)
+                st.session_state.current_jd_text = jd_custom
+
+            if st.button("🚀 Screen All Resumes for this Job Role", type="primary", use_container_width=True):
+                with st.spinner("Screening all resumes..."):
+                    jd_analysis = analyze_job_description(st.session_state.current_jd_text)
+                    req_skills = jd_analysis["required_skills"]
+
+                    results = []
+                    for doc in st.session_state.uploaded_docs:
+                        profile = parse_resume_profile(doc.text, doc.filename)
+                        match_data = evaluate_resume_match(
+                            resume_text=doc.text,
+                            candidate_profile=profile,
+                            jd_text=st.session_state.current_jd_text,
+                            required_skills=req_skills,
+                        )
+                        results.append({
+                            "name": profile["name"],
+                            "email": profile["email"],
+                            "filename": doc.filename,
+                            "match_score": match_data["match_score"],
+                            "skill_score": match_data["skill_score"],
+                            "semantic_score": match_data["semantic_score"],
+                            "matched_skills": match_data["matched_skills"],
+                            "missing_skills": match_data["missing_skills"],
+                            "status": match_data["status"],
+                            "experience": profile["experience"],
+                            "education": profile["education"],
+                            "projects": profile["projects"],
+                            "explanation": match_data["explanation"],
+                            "raw_text": doc.text,
+                            "profile": profile,
+                        })
+
+                    results.sort(key=lambda x: x["match_score"], reverse=True)
+                    st.session_state.screening_results = results
+
+                    # Save to SQLite
+                    session_id = f"SESSION-{str(uuid.uuid4())[:8].upper()}"
+                    save_screening_session(
+                        session_id=session_id,
+                        job_title=st.session_state.current_jd_title,
+                        job_description=st.session_state.current_jd_text,
+                        candidates=results,
+                    )
+                    st.success(f"Screening complete! Saved session `{session_id}` to SQLite.")
+
+            # Ranking Table display
+            if st.session_state.screening_results:
+                st.markdown("---")
+                c_rank_head, c_rank_clear = st.columns([8, 3])
+                with c_rank_head:
+                    st.markdown("### 🏆 Candidate Rankings (Highest to Lowest Match)")
+                with c_rank_clear:
+                    if st.button("🗑️ Clear Active Results", type="secondary", use_container_width=True):
+                        st.session_state.screening_results = []
+                        st.rerun()
+
+                candidates = st.session_state.screening_results
+                for rank, c in enumerate(candidates, start=1):
+                    with st.container():
+                        st.markdown(
+                            f"""
+                            <div class="app-box">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                                    <div>
+                                        <h4 style="margin: 0; color: #0F172A;">#{rank} {c['name'] if not st.session_state.blind_screening else f'Candidate #{rank}'}</h4>
+                                        <p style="margin: 2px 0 0 0; color: #64748B; font-size: 13px;">
+                                            File: <b>{c['filename']}</b> | Email: <b>{c['email'] if not st.session_state.blind_screening else 'Hidden (Blind Mode)'}</b>
+                                        </p>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <span style="font-size: 26px; font-weight: 700; color: #2563EB;">{c['match_score']}%</span>
+                                        <div style="font-size: 11px; color: #64748B;">Match Score</div>
+                                    </div>
+                                </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                        st.progress(min(1.0, c["match_score"] / 100.0))
+
+                        col_sk1, col_sk2, col_stat = st.columns([5, 4, 3])
+                        with col_sk1:
+                            matched_html = " ".join([f'<span class="badge badge-green">✓ {s}</span>' for s in c["matched_skills"]]) if c["matched_skills"] else "None"
+                            st.markdown(f"**Matched Skills:** {matched_html}", unsafe_allow_html=True)
+                        with col_sk2:
+                            missing_html = " ".join([f'<span class="badge badge-red">✗ {s}</span>' for s in c["missing_skills"]]) if c["missing_skills"] else "None"
+                            st.markdown(f"**Missing Skills:** {missing_html}", unsafe_allow_html=True)
+                        with col_stat:
+                            new_status = st.selectbox(
+                                "Review Status",
+                                SCREENING_STATUSES,
+                                index=SCREENING_STATUSES.index(c["status"]) if c["status"] in SCREENING_STATUSES else 1,
+                                key=f"status_select_{rank}",
+                            )
+                            c["status"] = new_status
+
+                        with st.expander("🔍 Why did candidate receive this score? (Explainable AI Rationale)"):
+                            st.write(c["explanation"])
+                            st.caption(f"Direct Skill Score: {c['skill_score']}% • TF-IDF Semantic Score: {c['semantic_score']}%")
+
+                        st.markdown("</div>", unsafe_allow_html=True)
                             <div>
                                 <h4 style="margin: 0; color: #0F172A;">#{rank} {c['name'] if not st.session_state.blind_screening else f'Candidate #{rank}'}</h4>
                                 <p style="margin: 2px 0 0 0; color: #64748B; font-size: 13px;">
