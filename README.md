@@ -1,8 +1,8 @@
 # 💼 IntelliHire AI – Smart Resume Screening System
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=ASChaubey/intellihire-ai&branch=main&mainModule=app.py)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://intellihire-ai-ashish.streamlit.app)
 
-🚀 **1-Click Launch on Streamlit Cloud:** [Deploy App on Streamlit Cloud](https://share.streamlit.io/deploy?repository=ASChaubey/intellihire-ai&branch=main&mainModule=app.py)
+🌐 **Live Demo:** [https://intellihire-ai-ashish.streamlit.app](https://intellihire-ai-ashish.streamlit.app)
 
 A modern, beginner-friendly, and explainable AI-powered Resume Screening & Talent Intelligence System built with **Python, Streamlit, Scikit-Learn (TF-IDF), SQLite, and Plotly**.
 
@@ -123,7 +123,7 @@ Open your browser at: **`http://localhost:8502`** (or `http://localhost:8501`)
 
 ## ⚡ 1-Click Demo for Viva / Evaluation
 
-1. Open **`http://localhost:8502`**.
+1. Open **https://intellihire-ai-ashish.streamlit.app** (or locally at `http://localhost:8502`).
 2. In the left sidebar, click **"Load 4 Sample Resumes"**.
 3. Go to **"3. 🎯 Resume Screening"** and click **"🚀 Analyze & Rank Resumes"**.
 4. Explore all 10 pages from the sidebar navigation:
