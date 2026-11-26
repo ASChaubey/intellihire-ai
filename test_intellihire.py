@@ -107,8 +107,9 @@ class TestIntelliHireAI(unittest.TestCase):
         self.assertIsInstance(alerts, list)
 
     def test_sqlite_persistence(self):
-        """Test saving and retrieving screening sessions in SQLite."""
-        session_id = "test-session-001"
+        """Test saving, retrieving, and deleting screening sessions in SQLite."""
+        import uuid
+        session_id = f"test-{uuid.uuid4().hex[:6]}"
         candidates = [{
             "name": "Aarav Sharma",
             "filename": "Aarav.pdf",
@@ -131,6 +132,11 @@ class TestIntelliHireAI(unittest.TestCase):
 
         metrics = get_overall_database_metrics()
         self.assertGreaterEqual(metrics["total_sessions"], 1)
+
+        # Test deleting session
+        delete_session(session_id)
+        cands_after = get_session_candidates(session_id)
+        self.assertEqual(len(cands_after), 0)
 
 
 if __name__ == "__main__":
