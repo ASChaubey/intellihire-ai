@@ -415,8 +415,14 @@ elif nav == "3. 🎯 Resume Screening":
             )
 
             for idx, m in enumerate(career_matches, start=1):
-                score = m["match_score"]
+                score = m.get("match_score", 0.0)
                 status_color = "#10B981" if score >= 65 else ("#F59E0B" if score >= 40 else "#64748B")
+                verdict = m.get("eligibility_verdict", "🎉 Strongly Eligible" if score >= 65 else ("✅ Eligible" if score >= 40 else "⚠️ Potential Match"))
+                salary_f = m.get("salary_fresher", "₹3.5 LPA - ₹6.5 LPA")
+                salary_e = m.get("salary_experienced", "₹8.0 LPA - ₹15.0 LPA (after 2-3 years)")
+                role_title = m.get("title", m.get("role", "Job Role"))
+                exp_req = m.get("experience", "0 - 2 Years")
+                companies = m.get("target_companies", "IT Companies & Tech Startups")
 
                 with st.container():
                     st.markdown(
@@ -424,20 +430,20 @@ elif nav == "3. 🎯 Resume Screening":
                         <div class="app-box" style="margin-bottom: 20px;">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
                                 <div>
-                                    <h3 style="margin: 0; color: #0F172A;">#{idx} {m['role']} ({m['title']})</h3>
+                                    <h3 style="margin: 0; color: #0F172A;">#{idx} {m.get('role', 'Role')} ({role_title})</h3>
                                     <div style="margin-top: 6px;">
                                         <span class="badge" style="background-color: #EDE9FE; color: #6D28D9; font-size: 13px; padding: 5px 12px;">
-                                            {m['eligibility_verdict']}
+                                            {verdict}
                                         </span>
                                         <span class="badge badge-blue" style="font-size: 13px; padding: 5px 12px;">
-                                            Required Experience: {m['experience']}
+                                            Required Experience: {exp_req}
                                         </span>
                                     </div>
                                 </div>
                                 <div style="text-align: right; min-width: 240px; margin-top: 8px;">
                                     <div style="font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase;">Expected Salary Range</div>
-                                    <div style="font-size: 20px; font-weight: 800; color: #10B981;">{m['salary_fresher']}</div>
-                                    <div style="font-size: 12px; color: #2563EB; font-weight: 600;">Exp: {m['salary_experienced']}</div>
+                                    <div style="font-size: 20px; font-weight: 800; color: #10B981;">{salary_f}</div>
+                                    <div style="font-size: 12px; color: #2563EB; font-weight: 600;">Exp: {salary_e}</div>
                                     <div style="font-size: 22px; font-weight: 800; color: {status_color}; margin-top: 4px;">{score:.1f}% Match</div>
                                 </div>
                             </div>
@@ -450,20 +456,22 @@ elif nav == "3. 🎯 Resume Screening":
                     col_m1, col_m2 = st.columns([6, 6])
                     with col_m1:
                         st.markdown("##### 🛠️ Matched Skills (Aapke resume mein ye skills mili):")
-                        if m["matched_skills"]:
-                            st.markdown(" ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in m["matched_skills"]]), unsafe_allow_html=True)
+                        matched_s = m.get("matched_skills", [])
+                        if matched_s:
+                            st.markdown(" ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in matched_s]), unsafe_allow_html=True)
                         else:
                             st.caption("No required skills matched.")
 
                         st.markdown("##### 🚀 Skills to Learn for Higher Package:")
-                        if m["missing_skills"]:
-                            st.markdown(" ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in m["missing_skills"]]), unsafe_allow_html=True)
+                        missing_s = m.get("missing_skills", [])
+                        if missing_s:
+                            st.markdown(" ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in missing_s]), unsafe_allow_html=True)
                         else:
                             st.success("Complete skill coverage! No missing skills.")
 
                     with col_m2:
                         st.markdown("##### 🏢 Target Companies Hiring:")
-                        st.info(f"🏛️ **Hiring Companies:** {m['target_companies']}")
+                        st.info(f"🏛️ **Hiring Companies:** {companies}")
 
                     st.markdown("</div>", unsafe_allow_html=True)
 
