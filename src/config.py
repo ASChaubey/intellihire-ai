@@ -2,7 +2,7 @@
 System Configuration, Themes, Sample Job Descriptions & Presets.
 Modern Blue, White, and Light-Purple Palette.
 """
-from typing import Dict, List
+from typing import Any, Dict, List
 
 APP_NAME = "IntelliHire AI"
 APP_SUBTITLE = "Smart Resume Screening & Talent Intelligence System"

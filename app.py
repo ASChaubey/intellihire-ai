@@ -599,44 +599,6 @@ elif nav == "3. 🎯 Resume Screening":
                             st.caption(f"Direct Skill Score: {c['skill_score']}% • TF-IDF Semantic Score: {c['semantic_score']}%")
 
                         st.markdown("</div>", unsafe_allow_html=True)
-                            <div>
-                                <h4 style="margin: 0; color: #0F172A;">#{rank} {c['name'] if not st.session_state.blind_screening else f'Candidate #{rank}'}</h4>
-                                <p style="margin: 2px 0 0 0; color: #64748B; font-size: 13px;">
-                                    File: <b>{c['filename']}</b> | Email: <b>{c['email'] if not st.session_state.blind_screening else 'Hidden (Blind Mode)'}</b>
-                                </p>
-                            </div>
-                            <div style="text-align: right;">
-                                <span style="font-size: 26px; font-weight: 700; color: #2563EB;">{c['match_score']}%</span>
-                                <div style="font-size: 11px; color: #64748B;">Match Score</div>
-                            </div>
-                        </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-
-                st.progress(min(1.0, c["match_score"] / 100.0))
-
-                col_sk1, col_sk2, col_stat = st.columns([5, 4, 3])
-                with col_sk1:
-                    matched_html = " ".join([f'<span class="badge badge-green">✓ {s}</span>' for s in c["matched_skills"]]) if c["matched_skills"] else "None"
-                    st.markdown(f"**Matched Skills:** {matched_html}", unsafe_allow_html=True)
-                with col_sk2:
-                    missing_html = " ".join([f'<span class="badge badge-red">✗ {s}</span>' for s in c["missing_skills"]]) if c["missing_skills"] else "None"
-                    st.markdown(f"**Missing Skills:** {missing_html}", unsafe_allow_html=True)
-                with col_stat:
-                    new_status = st.selectbox(
-                        "Review Status",
-                        SCREENING_STATUSES,
-                        index=SCREENING_STATUSES.index(c["status"]) if c["status"] in SCREENING_STATUSES else 1,
-                        key=f"status_select_{rank}",
-                    )
-                    c["status"] = new_status
-
-                with st.expander("🔍 Why did candidate receive this score? (Explainable AI Rationale)"):
-                    st.write(c["explanation"])
-                    st.caption(f"Direct Skill Score: {c['skill_score']}% • TF-IDF Semantic Score: {c['semantic_score']}%")
-
-                st.markdown("</div>", unsafe_allow_html=True)
 
 
 # ==============================================================================
