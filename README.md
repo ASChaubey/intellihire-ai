@@ -1,8 +1,8 @@
 # 💼 IntelliHire AI – Smart Resume Screening System
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://intellihire-ai-btvsawwywsvtnrneqfuexx.streamlit.app)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=ASChaubey/intellihire-ai&branch=main&mainModule=app.py)
 
-🌐 **Live Demo:** [https://intellihire-ai-btvsawwywsvtnrneqfuexx.streamlit.app](https://intellihire-ai-btvsawwywsvtnrneqfuexx.streamlit.app)
+🚀 **1-Click Launch on Streamlit Cloud:** [Deploy App on Streamlit Cloud](https://share.streamlit.io/deploy?repository=ASChaubey/intellihire-ai&branch=main&mainModule=app.py)
 
 A modern, beginner-friendly, and explainable AI-powered Resume Screening & Talent Intelligence System built with **Python, Streamlit, Scikit-Learn (TF-IDF), SQLite, and Plotly**.
 
