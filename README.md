@@ -98,11 +98,22 @@ Inside the `intellihire-ai/` folder, simply double-click:
 
 ### Option 2: Terminal / Command Prompt
 ```bash
-cd c:\Users\ashish\.antigravity\intellihire-ai
+git clone https://github.com/ASChaubey/intellihire-ai.git
+cd intellihire-ai
 pip install -r requirements.txt
-streamlit run app.py --server.port 8502
+streamlit run app.py
 ```
-Open your browser at: **`http://localhost:8502`**
+Open your browser at: **`http://localhost:8502`** (or `http://localhost:8501`)
+
+---
+
+## 👨‍💻 Author & Developer Credits
+
+- **Developer:** Ashish Chaubey
+- **Role:** AI/ML & Python Developer
+- **Project Type:** BTech Minor/Major Project • AI Resume Screening & Talent Intelligence System
+- **GitHub:** [github.com/ASChaubey](https://github.com/ASChaubey)
+
 
 ---
 

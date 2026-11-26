@@ -10,3 +10,10 @@ venv/
 
 # Streamlit local config
 .streamlit/secrets.toml
+
+# IDE & OS files
+.vscode/
+.idea/
+*.log
+.DS_Store
+
