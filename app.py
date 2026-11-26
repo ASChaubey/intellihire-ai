@@ -1,5 +1,5 @@
 """
-IntelliHire AI - Smart Resume Screening System
+IntelliHire AI - Smart Resume Screening & Talent Intelligence System
 Modern, Beginner-Friendly Streamlit Web Application
 Theme: Modern Blue, White, and Light-Purple
 """
@@ -41,6 +41,7 @@ from src.features.interview_generator import generate_interview_questions
 from src.features.resume_doctor import diagnose_resume
 from src.matching.multi_job_matcher import match_against_multiple_jobs
 from src.matching.scoring import evaluate_resume_match
+from src.nlp.career_advisor import recommend_careers
 from src.nlp.extractor import parse_resume_profile
 from src.nlp.jd_analyzer import analyze_job_description
 from src.parsers.text_extractor import extract_resume_text
@@ -66,9 +67,9 @@ CUSTOM_CSS = """
     .hero-header {
         background: linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #7C3AED 100%);
         color: #FFFFFF;
-        padding: 24px 30px;
+        padding: 22px 28px;
         border-radius: 12px;
-        margin-bottom: 24px;
+        margin-bottom: 20px;
         box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
     }
     .hero-header h1 {
@@ -93,12 +94,9 @@ CUSTOM_CSS = """
         text-align: center;
         box-shadow: 0 2px 5px rgba(0,0,0,0.03);
     }
-    .kpi-card-purple {
-        border-top: 4px solid #7C3AED;
-    }
-    .kpi-card-green {
-        border-top: 4px solid #10B981;
-    }
+    .kpi-card-purple { border-top: 4px solid #7C3AED; }
+    .kpi-card-green { border-top: 4px solid #10B981; }
+    .kpi-card-amber { border-top: 4px solid #F59E0B; }
     .kpi-value {
         font-size: 26px;
         font-weight: 700;
@@ -136,10 +134,10 @@ CUSTOM_CSS = """
     .badge-red { background-color: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
     .badge-purple { background-color: #EDE9FE; color: #6D28D9; border: 1px solid #DDD6FE; }
     .badge-blue { background-color: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .badge-amber { background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
-
 
 # Initialize Database & Session State
 init_database()
@@ -160,40 +158,57 @@ def init_session():
 
 init_session()
 
-
 # Main Header
 st.markdown(
     f"""
     <div class="hero-header">
         <h1>💼 {APP_NAME}</h1>
         <p>{APP_SUBTITLE} • Simple, Explainable & AI-Powered Candidate Triage</p>
-        <p style="font-size: 12px; margin-top: 8px; color: #C4B5FD;">Developed by <b style="color: #FFFFFF;">Ashish Chaubey</b> | <a href="https://github.com/ASChaubey/intellihire-ai" target="_blank" style="color: #FDE68A; text-decoration: none;">⭐ View on GitHub</a></p>
+        <p style="font-size: 12px; margin-top: 6px; color: #C4B5FD;">
+            Developed by <b style="color: #FFFFFF;">Ashish Chaubey</b> | 
+            <a href="https://github.com/ASChaubey/intellihire-ai" target="_blank" style="color: #FDE68A; text-decoration: none;">⭐ View on GitHub</a>
+        </p>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 
+# Helper function to load samples
+def load_sample_resumes():
+    sample_dir = os.path.join(BASE_DIR, "data", "sample_resumes")
+    sample_files = [
+        "Aarav_Sharma_Python_Dev.pdf",
+        "Sneha_Patel_Data_Analyst.pdf",
+        "Rohan_Verma_ML_Engineer.pdf",
+        "Pooja_Nair_Web_Developer.pdf",
+    ]
+    loaded = []
+    for sf in sample_files:
+        fp = os.path.join(sample_dir, sf)
+        if os.path.exists(fp):
+            doc = extract_resume_text(fp)
+            if doc.is_valid:
+                loaded.append(doc)
+    st.session_state.uploaded_docs = loaded
+    return len(loaded)
+
+
 # ==============================================================================
-# SIDEBAR: 10 CLEAN NAVIGATION PAGES
+# SIDEBAR: STREAMLINED 5-PAGE NAVIGATION
 # ==============================================================================
 with st.sidebar:
     st.markdown("### 💼 IntelliHire AI")
-    st.caption("Recruiter Decision Support System")
+    st.caption("Smart Resume Screener & Talent Intelligence")
 
     nav = st.radio(
-        "Select Page",
+        "Select Feature",
         [
-            "1. 📊 Dashboard",
-            "2. 📤 Upload Resumes",
-            "3. 🎯 Resume Screening",
-            "4. 🩺 AI Resume Doctor",
-            "5. 📉 Skill Gap Analyzer",
-            "6. 🕶️ Blind Screening",
-            "7. 💡 Project Intelligence",
-            "8. ❓ Interview Questions",
-            "9. 📜 Screening History",
-            "10. 📑 Reports",
+            "🎯 1. Resume Screening & Ranking",
+            "🩺 2. AI Resume Doctor & Projects",
+            "🗺️ 3. Career Fit, Salary & YouTube Roadmaps",
+            "📈 4. Skill Gap & Talent Pool Analytics",
+            "❓ 5. AI Interview Question Generator",
         ],
         index=0,
     )
@@ -202,27 +217,23 @@ with st.sidebar:
     st.markdown("#### ⚡ Quick Actions")
 
     if st.button("Load 4 Sample Resumes", use_container_width=True, type="secondary"):
-        sample_dir = os.path.join(BASE_DIR, "data", "sample_resumes")
-        sample_files = ["Aarav_Sharma_Python_Dev.pdf", "Sneha_Patel_Data_Analyst.pdf", "Rohan_Verma_ML_Engineer.pdf", "Pooja_Nair_Web_Developer.pdf"]
-        loaded = []
-        for sf in sample_files:
-            fp = os.path.join(sample_dir, sf)
-            if os.path.exists(fp):
-                doc = extract_resume_text(fp)
-                if doc.is_valid:
-                    loaded.append(doc)
-        st.session_state.uploaded_docs = loaded
-        st.success(f"Loaded {len(loaded)} sample resumes (PDF)!")
+        c = load_sample_resumes()
+        st.success(f"Loaded {c} sample resumes!")
         st.rerun()
 
-    st.markdown("""---""")
-    st.caption(f"v{APP_VERSION} • SQLite Active")
+    if st.session_state.uploaded_docs:
+        st.caption(f"📁 {len(st.session_state.uploaded_docs)} resume(s) loaded")
+        if st.button("Clear All Resumes", type="secondary", use_container_width=True):
+            st.session_state.uploaded_docs = []
+            st.session_state.screening_results = []
+            st.rerun()
+
+    st.markdown("---")
+    st.caption(f"v{APP_VERSION} • Developed by Ashish Chaubey")
     st.markdown(
         """
-        <div style="text-align: center; padding: 8px 0; margin-top: 10px; border-top: 1px solid #E2E8F0;">
-            <span style="font-size: 12px; color: #64748B;">Developed by</span><br>
-            <span style="font-size: 14px; font-weight: 700; color: #2563EB;">Ashish Chaubey</span><br>
-            <a href="https://github.com/ASChaubey/intellihire-ai" target="_blank" style="font-size: 11px; color: #7C3AED; text-decoration: none;">📂 GitHub Repository</a>
+        <div style="text-align: center; padding: 6px 0;">
+            <a href="https://github.com/ASChaubey/intellihire-ai" target="_blank" style="font-size: 12px; color: #7C3AED; text-decoration: none;">📂 GitHub Repository</a>
         </div>
         """,
         unsafe_allow_html=True,
@@ -230,411 +241,239 @@ with st.sidebar:
 
 
 # ==============================================================================
-# PAGE 1: MAIN DASHBOARD
+# PAGE 1: RESUME SCREENING & RANKING (CORE ATS)
 # ==============================================================================
-if nav == "1. 📊 Dashboard":
-    st.markdown("### 📊 System Overview & Screening Metrics")
+if nav == "🎯 1. Resume Screening & Ranking":
+    st.markdown("### 🎯 Resume Screening, Scoring & Candidate Ranking")
+    st.caption("Upload resumes, select target job description, and evaluate candidate match with explainable AI scores.")
 
-    # Metrics from SQLite & Active Session
-    db_metrics = get_overall_database_metrics()
-    active_screened = len(st.session_state.screening_results)
-    active_shortlisted = len([c for c in st.session_state.screening_results if c.get("status") == "Shortlisted" or c.get("match_score", 0) >= 70])
-    active_avg_score = round(sum(c.get("match_score", 0) for c in st.session_state.screening_results) / max(1, active_screened), 1) if active_screened else 0.0
+    c_upload, c_jd = st.columns([6, 6])
 
-    k1, k2, k3, k4 = st.columns(4)
-    with k1:
-        st.markdown(
-            f"""<div class="kpi-card">
-                <div class="kpi-label">Resumes Loaded</div>
-                <div class="kpi-value">{len(st.session_state.uploaded_docs)}</div>
-                <div style="font-size: 11px; color: #64748B;">Ready for Screening</div>
-            </div>""",
-            unsafe_allow_html=True,
+    # Left: Resume Upload & Management
+    with c_upload:
+        st.markdown("#### 📤 Step 1: Upload Candidate Resumes")
+        uploaded_files = st.file_uploader(
+            "Upload PDF, DOCX, or TXT Resumes",
+            type=["pdf", "docx", "txt"],
+            accept_multiple_files=True,
+            help="Upload candidate resumes for screening.",
         )
-    with k2:
-        st.markdown(
-            f"""<div class="kpi-card kpi-card-purple">
-                <div class="kpi-label">Lifetime Candidates Screened</div>
-                <div class="kpi-value">{db_metrics['total_screened'] + active_screened}</div>
-                <div style="font-size: 11px; color: #7C3AED;">Across {db_metrics['total_sessions']} Sessions</div>
-            </div>""",
-            unsafe_allow_html=True,
-        )
-    with k3:
-        st.markdown(
-            f"""<div class="kpi-card kpi-card-green">
-                <div class="kpi-label">Shortlisted Candidates</div>
-                <div class="kpi-value">{active_shortlisted if active_screened else db_metrics['total_shortlisted']}</div>
-                <div style="font-size: 11px; color: #10B981;">Score &ge; 70%</div>
-            </div>""",
-            unsafe_allow_html=True,
-        )
-    with k4:
-        st.markdown(
-            f"""<div class="kpi-card">
-                <div class="kpi-label">Average Match Score</div>
-                <div class="kpi-value">{active_avg_score if active_screened else db_metrics['lifetime_avg_score']}%</div>
-                <div style="font-size: 11px; color: #2563EB;">Decision Benchmark</div>
-            </div>""",
-            unsafe_allow_html=True,
-        )
+        if uploaded_files:
+            added = 0
+            for f in uploaded_files:
+                if not any(d.filename == f.name for d in st.session_state.uploaded_docs):
+                    doc = extract_resume_text(f)
+                    if doc.is_valid:
+                        st.session_state.uploaded_docs.append(doc)
+                        added += 1
+            if added > 0:
+                st.success(f"Added {added} new resume(s) successfully!")
 
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # Charts & Recent Activity
-    c_chart1, c_chart2 = st.columns([6, 4])
-    with c_chart1:
-        st.markdown("#### 📈 Active Candidates Score Distribution")
-        if st.session_state.screening_results:
-            scores = [c["match_score"] for c in st.session_state.screening_results]
-            names = [c["name"] for c in st.session_state.screening_results]
-            fig = px.bar(
-                x=names,
-                y=scores,
-                color=scores,
-                color_continuous_scale="Blues",
-                labels={"x": "Candidate", "y": "Match Score (%)"},
-                title="Match Score by Candidate",
-            )
-            fig.update_layout(yaxis=dict(range=[0, 105]), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(248, 250, 252, 0.5)")
-            st.plotly_chart(fig, use_container_width=True)
+        if st.session_state.uploaded_docs:
+            st.markdown(f"**Loaded Resumes ({len(st.session_state.uploaded_docs)}):**")
+            with st.expander("📄 View Uploaded Files List", expanded=False):
+                for idx, doc in enumerate(st.session_state.uploaded_docs):
+                    col_f1, col_f2 = st.columns([9, 3])
+                    with col_f1:
+                        st.write(f"📄 **{doc.filename}** ({len(doc.text.split())} words)")
+                    with col_f2:
+                        if st.button("🗑️", key=f"del_f_{idx}"):
+                            st.session_state.uploaded_docs.pop(idx)
+                            st.rerun()
         else:
-            st.info("No resumes screened in active session yet. Go to '2. 📤 Upload Resumes' or click 'Load 4 Sample Resumes' in sidebar.")
+            st.info("💡 Tip: Click **'Load 4 Sample Resumes'** in the left sidebar for an instant demo!")
 
-    with c_chart2:
-        st.markdown("#### 🎯 Qualification Status")
-        if st.session_state.screening_results:
-            statuses = [c.get("status", "Under Review") for c in st.session_state.screening_results]
-            s_counts = pd.Series(statuses).value_counts()
-            fig_donut = px.pie(
-                values=s_counts.values,
-                names=s_counts.index,
-                hole=0.5,
-                color_discrete_sequence=["#10B981", "#F59E0B", "#EF4444", "#2563EB"],
-            )
-            fig_donut.update_layout(margin=dict(l=10, r=10, t=20, b=10), paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(fig_donut, use_container_width=True)
-        else:
-            st.caption("Status breakdown appears here after screening.")
+    # Right: Job Description Selection
+    with c_jd:
+        st.markdown("#### 📝 Step 2: Target Job Description")
+        selected_role = st.selectbox(
+            "Select Pre-Built Job Role:",
+            list(SAMPLE_JOB_DESCRIPTIONS.keys()),
+            index=0,
+        )
+        role_info = SAMPLE_JOB_DESCRIPTIONS[selected_role]
+        st.session_state.current_jd_title = selected_role
+        st.session_state.current_jd_text = role_info["description"]
 
-    # Recent Sessions Table from SQLite
-    st.markdown("#### 📜 Recent Screening Sessions (SQLite Database)")
-    sessions = get_all_sessions()
-    if sessions:
-        df_sessions = pd.DataFrame(sessions)[["session_id", "job_title", "total_resumes", "shortlisted_count", "average_score", "created_at"]]
-        df_sessions.columns = ["Session ID", "Job Title", "Resumes Screened", "Shortlisted", "Avg Score (%)", "Date & Time"]
-        st.dataframe(df_sessions.head(5), use_container_width=True, hide_index=True)
-    else:
-        st.caption("No historical sessions recorded yet. Screen resumes to build history.")
+        st.markdown(
+            f"""
+            <div style="background-color: #F8FAFC; padding: 10px 14px; border-radius: 8px; border: 1px solid #E2E8F0; margin-bottom: 10px;">
+                <b>Fresher Salary:</b> <span style="color: #10B981; font-weight: 700;">{role_info['salary_fresher']}</span> | 
+                <b>Exp:</b> {role_info['experience']}
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-
-# ==============================================================================
-# PAGE 2: UPLOAD RESUMES
-# ==============================================================================
-elif nav == "2. 📤 Upload Resumes":
-    st.markdown("### 📤 Upload Candidate Resumes")
-    st.caption("Upload multiple PDF or DOCX resumes. The system will extract text, skills, and experience automatically.")
-
-    uploaded_files = st.file_uploader(
-        "Select PDF or DOCX Resumes",
-        type=["pdf", "docx", "txt"],
-        accept_multiple_files=True,
-        help="Upload resumes one by one or in batch.",
-    )
-
-    if uploaded_files:
-        added_count = 0
-        for f in uploaded_files:
-            # Prevent duplicate filenames
-            if not any(d.filename == f.name for d in st.session_state.uploaded_docs):
-                doc = extract_resume_text(f)
-                if doc.is_valid:
-                    st.session_state.uploaded_docs.append(doc)
-                    added_count += 1
-                else:
-                    st.error(f"❌ {f.name}: {doc.error}")
-        if added_count > 0:
-            st.success(f"Added {added_count} resume(s) successfully!")
+        with st.expander("✏️ View or Edit Job Description Text", expanded=False):
+            jd_custom = st.text_area("Underlying JD Text", value=st.session_state.current_jd_text, height=120)
+            st.session_state.current_jd_text = jd_custom
 
     st.markdown("---")
-    st.markdown(f"#### 📋 Currently Uploaded Resumes ({len(st.session_state.uploaded_docs)})")
 
-    if st.session_state.uploaded_docs:
-        for idx, doc in enumerate(st.session_state.uploaded_docs):
-            c_row1, c_row2, c_row3 = st.columns([5, 4, 3])
-            with c_row1:
-                st.markdown(f"📄 **{doc.filename}** ({doc.file_size_kb} KB)")
-            with c_row2:
-                st.caption(f"Readable: {len(doc.text.split())} words")
-            with c_row3:
-                if st.button("🗑️ Remove", key=f"del_{idx}"):
-                    st.session_state.uploaded_docs.pop(idx)
-                    st.rerun()
-
-        st.markdown("<br>", unsafe_allow_html=True)
-        if st.button("Clear All Resumes", type="secondary"):
-            st.session_state.uploaded_docs = []
-            st.rerun()
-    else:
-        st.info("No resumes uploaded yet. Upload files above or click 'Load 4 Sample Resumes' in the left sidebar.")
-
-
-# ==============================================================================
-# PAGE 3: RESUME SCREENING & JOB ELIGIBILITY
-# ==============================================================================
-elif nav == "3. 🎯 Resume Screening":
-    st.markdown("### 🎯 Smart Resume Screening & Career Fit Finder")
-    st.caption("Auto-detects jobs you are eligible for based on your resume, or screen candidates against a selected role.")
-
-    if not st.session_state.uploaded_docs:
-        st.info("👋 Pehle resume upload karein (Page '2. 📤 Upload Resumes') ya left sidebar mein **'Load 4 Sample Resumes'** button dabayein!")
-    else:
-        screening_mode = st.radio(
-            "Screening Mode Chunein:",
-            [
-                "🤖 Auto-Detect Eligible Jobs & Salary (Resume se khud detect karega)",
-                "🎯 Target Specific Job Role (Ek specific job role select karke screen karein)",
-            ],
-            index=0,
-            horizontal=True,
+    # Anti-Bias Blind Screening Toggle + Run Button
+    col_blind, col_run = st.columns([5, 7])
+    with col_blind:
+        blind_mode = st.toggle(
+            "🕶️ Enable Blind Screening (Anti-Bias Mode)",
+            value=st.session_state.blind_screening,
+            help="Masks candidate names, emails, and phone numbers in rankings to ensure objective evaluation.",
         )
+        st.session_state.blind_screening = blind_mode
+    with col_run:
+        btn_screen = st.button("🚀 Screen & Rank All Resumes", type="primary", use_container_width=True)
 
-        # ----------------------------------------------------------------------
-        # MODE 1: AUTO-DETECT ELIGIBLE JOBS FROM RESUME
-        # ----------------------------------------------------------------------
-        if screening_mode == "🤖 Auto-Detect Eligible Jobs & Salary (Resume se khud detect karega)":
-            doc_names = [d.filename for d in st.session_state.uploaded_docs]
-            sel_doc_name = st.selectbox("Apna Resume Select Karein:", doc_names)
-            chosen_doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc_name)
-            profile = parse_resume_profile(chosen_doc.text, chosen_doc.filename)
-
-            # Match against all standard industry jobs
-            career_matches = match_against_multiple_jobs(chosen_doc.text, profile)
-
-            st.markdown(
-                f"""
-                <div class="app-box" style="border-left: 5px solid #2563EB; background-color: #F8FAFC;">
-                    <h3 style="margin: 0; color: #0F172A;">
-                        🎯 According to your resume, you are eligible for the following jobs:
-                    </h3>
-                    <p style="margin: 6px 0 0 0; color: #64748B; font-size: 14px;">
-                        Candidate: <b>{profile['name']}</b> • Extracted Skills: <b>{len(profile['skills'])} skills detected</b>
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            for idx, m in enumerate(career_matches, start=1):
-                score = m.get("match_score", 0.0)
-                status_color = "#10B981" if score >= 65 else ("#F59E0B" if score >= 40 else "#64748B")
-                verdict = m.get("eligibility_verdict", "🎉 Strongly Eligible" if score >= 65 else ("✅ Eligible" if score >= 40 else "⚠️ Potential Match"))
-                salary_f = m.get("salary_fresher", "₹3.5 LPA - ₹6.5 LPA")
-                salary_e = m.get("salary_experienced", "₹8.0 LPA - ₹15.0 LPA (after 2-3 years)")
-                role_title = m.get("title", m.get("role", "Job Role"))
-                exp_req = m.get("experience", "0 - 2 Years")
-                companies = m.get("target_companies", "IT Companies & Tech Startups")
-
-                with st.container():
-                    st.markdown(
-                        f"""
-                        <div class="app-box" style="margin-bottom: 20px;">
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
-                                <div>
-                                    <h3 style="margin: 0; color: #0F172A;">#{idx} {m.get('role', 'Role')} ({role_title})</h3>
-                                    <div style="margin-top: 6px;">
-                                        <span class="badge" style="background-color: #EDE9FE; color: #6D28D9; font-size: 13px; padding: 5px 12px;">
-                                            {verdict}
-                                        </span>
-                                        <span class="badge badge-blue" style="font-size: 13px; padding: 5px 12px;">
-                                            Required Experience: {exp_req}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div style="text-align: right; min-width: 240px; margin-top: 8px;">
-                                    <div style="font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase;">Expected Salary Range</div>
-                                    <div style="font-size: 20px; font-weight: 800; color: #10B981;">{salary_f}</div>
-                                    <div style="font-size: 12px; color: #2563EB; font-weight: 600;">Exp: {salary_e}</div>
-                                    <div style="font-size: 22px; font-weight: 800; color: {status_color}; margin-top: 4px;">{score:.1f}% Match</div>
-                                </div>
-                            </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-
-                    st.progress(min(1.0, score / 100.0))
-
-                    col_m1, col_m2 = st.columns([6, 6])
-                    with col_m1:
-                        st.markdown("##### 🛠️ Matched Skills (Aapke resume mein ye skills mili):")
-                        matched_s = m.get("matched_skills", [])
-                        if matched_s:
-                            st.markdown(" ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in matched_s]), unsafe_allow_html=True)
-                        else:
-                            st.caption("No required skills matched.")
-
-                        st.markdown("##### 🚀 Skills to Learn for Higher Package:")
-                        missing_s = m.get("missing_skills", [])
-                        if missing_s:
-                            st.markdown(" ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in missing_s]), unsafe_allow_html=True)
-                        else:
-                            st.success("Complete skill coverage! No missing skills.")
-
-                    with col_m2:
-                        st.markdown("##### 🏢 Target Companies Hiring:")
-                        st.info(f"🏛️ **Hiring Companies:** {companies}")
-
-                    st.markdown("</div>", unsafe_allow_html=True)
-
-        # ----------------------------------------------------------------------
-        # MODE 2: SCREEN ALL RESUMES AGAINST A SPECIFIC ROLE
-        # ----------------------------------------------------------------------
+    if btn_screen:
+        if not st.session_state.uploaded_docs:
+            st.warning("Please upload resumes or click 'Load 4 Sample Resumes' in sidebar first.")
         else:
-            col_sel1, col_sel2 = st.columns([5, 7])
-            with col_sel1:
-                selected_role = st.selectbox(
-                    "Select Target Job Role:",
-                    list(SAMPLE_JOB_DESCRIPTIONS.keys()),
-                    index=0,
-                )
-                role_info = SAMPLE_JOB_DESCRIPTIONS[selected_role]
-                st.session_state.current_jd_title = selected_role
-                st.session_state.current_jd_text = role_info["description"]
+            with st.spinner("Analyzing resumes, matching technical skills, and computing TF-IDF similarity..."):
+                jd_analysis = analyze_job_description(st.session_state.current_jd_text)
+                req_skills = jd_analysis["required_skills"]
 
-            with col_sel2:
+                results = []
+                for doc in st.session_state.uploaded_docs:
+                    profile = parse_resume_profile(doc.text, doc.filename)
+                    match_data = evaluate_resume_match(
+                        resume_text=doc.text,
+                        candidate_profile=profile,
+                        jd_text=st.session_state.current_jd_text,
+                        required_skills=req_skills,
+                    )
+                    results.append({
+                        "name": profile["name"],
+                        "email": profile["email"],
+                        "filename": doc.filename,
+                        "match_score": match_data["match_score"],
+                        "skill_score": match_data["skill_score"],
+                        "semantic_score": match_data["semantic_score"],
+                        "matched_skills": match_data["matched_skills"],
+                        "missing_skills": match_data["missing_skills"],
+                        "status": match_data["status"],
+                        "experience": profile["experience"],
+                        "education": profile["education"],
+                        "projects": profile["projects"],
+                        "explanation": match_data["explanation"],
+                        "raw_text": doc.text,
+                        "profile": profile,
+                    })
+
+                results.sort(key=lambda x: x["match_score"], reverse=True)
+                st.session_state.screening_results = results
+
+                # Save session to SQLite database
+                session_id = f"SESSION-{str(uuid.uuid4())[:8].upper()}"
+                save_screening_session(
+                    session_id=session_id,
+                    job_title=st.session_state.current_jd_title,
+                    job_description=st.session_state.current_jd_text,
+                    candidates=results,
+                )
+                st.success(f"Screening complete! Ranked {len(results)} candidates.")
+
+    # Candidate Ranking Cards
+    if st.session_state.screening_results:
+        st.markdown("---")
+        c_title, c_clear = st.columns([8, 4])
+        with c_title:
+            st.markdown(f"### 🏆 Ranked Candidates for `{st.session_state.current_jd_title}` ({len(st.session_state.screening_results)})")
+        with c_clear:
+            if st.button("🗑️ Clear Active Results", type="secondary", use_container_width=True):
+                st.session_state.screening_results = []
+                st.rerun()
+
+        candidates = st.session_state.screening_results
+        for rank, c in enumerate(candidates, start=1):
+            score = c["match_score"]
+            score_color = "#10B981" if score >= 70 else ("#F59E0B" if score >= 45 else "#EF4444")
+            display_name = f"Candidate #{rank}" if st.session_state.blind_screening else c["name"]
+            display_email = "Hidden (Blind Mode)" if st.session_state.blind_screening else c["email"]
+
+            with st.container():
                 st.markdown(
                     f"""
-                    <div style="background-color: #F8FAFC; padding: 12px 16px; border-radius: 8px; border: 1px solid #E2E8F0; margin-top: 14px;">
-                        <b>Selected Role:</b> {role_info['title']}<br>
-                        <b>Fresher Salary:</b> <span style="color: #10B981; font-weight: 700;">{role_info['salary_fresher']}</span> | 
-                        <b>Experience:</b> {role_info['experience']}
-                    </div>
+                    <div class="app-box">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                            <div>
+                                <h3 style="margin: 0; color: #0F172A;">#{rank} {display_name}</h3>
+                                <p style="margin: 3px 0 0 0; color: #64748B; font-size: 13px;">
+                                    File: <b>{c['filename']}</b> | Email: <b>{display_email}</b> | Education: <b>{c['education']}</b>
+                                </p>
+                            </div>
+                            <div style="text-align: right; min-width: 140px;">
+                                <div style="font-size: 28px; font-weight: 800; color: {score_color};">{score:.1f}%</div>
+                                <div style="font-size: 11px; color: #64748B;">Composite Match</div>
+                            </div>
+                        </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-            with st.expander("📝 View or Edit Job Description (Optional)", expanded=False):
-                jd_custom = st.text_area("Underlying Job Description Text", value=st.session_state.current_jd_text, height=130)
-                st.session_state.current_jd_text = jd_custom
+                st.progress(min(1.0, score / 100.0))
 
-            if st.button("🚀 Screen All Resumes for this Job Role", type="primary", use_container_width=True):
-                with st.spinner("Screening all resumes..."):
-                    jd_analysis = analyze_job_description(st.session_state.current_jd_text)
-                    req_skills = jd_analysis["required_skills"]
-
-                    results = []
-                    for doc in st.session_state.uploaded_docs:
-                        profile = parse_resume_profile(doc.text, doc.filename)
-                        match_data = evaluate_resume_match(
-                            resume_text=doc.text,
-                            candidate_profile=profile,
-                            jd_text=st.session_state.current_jd_text,
-                            required_skills=req_skills,
-                        )
-                        results.append({
-                            "name": profile["name"],
-                            "email": profile["email"],
-                            "filename": doc.filename,
-                            "match_score": match_data["match_score"],
-                            "skill_score": match_data["skill_score"],
-                            "semantic_score": match_data["semantic_score"],
-                            "matched_skills": match_data["matched_skills"],
-                            "missing_skills": match_data["missing_skills"],
-                            "status": match_data["status"],
-                            "experience": profile["experience"],
-                            "education": profile["education"],
-                            "projects": profile["projects"],
-                            "explanation": match_data["explanation"],
-                            "raw_text": doc.text,
-                            "profile": profile,
-                        })
-
-                    results.sort(key=lambda x: x["match_score"], reverse=True)
-                    st.session_state.screening_results = results
-
-                    # Save to SQLite
-                    session_id = f"SESSION-{str(uuid.uuid4())[:8].upper()}"
-                    save_screening_session(
-                        session_id=session_id,
-                        job_title=st.session_state.current_jd_title,
-                        job_description=st.session_state.current_jd_text,
-                        candidates=results,
+                col_s1, col_s2, col_stat = st.columns([5, 4, 3])
+                with col_s1:
+                    matched_html = " ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in c["matched_skills"]]) if c["matched_skills"] else "None"
+                    st.markdown(f"**Matched Skills:** {matched_html}", unsafe_allow_html=True)
+                with col_s2:
+                    missing_html = " ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in c["missing_skills"]]) if c["missing_skills"] else "None"
+                    st.markdown(f"**Missing Skills:** {missing_html}", unsafe_allow_html=True)
+                with col_stat:
+                    new_status = st.selectbox(
+                        "Candidate Status",
+                        SCREENING_STATUSES,
+                        index=SCREENING_STATUSES.index(c["status"]) if c["status"] in SCREENING_STATUSES else 1,
+                        key=f"status_sel_{rank}",
                     )
-                    st.success(f"Screening complete! Saved session `{session_id}` to SQLite.")
+                    c["status"] = new_status
 
-            # Ranking Table display
-            if st.session_state.screening_results:
-                st.markdown("---")
-                c_rank_head, c_rank_clear = st.columns([8, 3])
-                with c_rank_head:
-                    st.markdown("### 🏆 Candidate Rankings (Highest to Lowest Match)")
-                with c_rank_clear:
-                    if st.button("🗑️ Clear Active Results", type="secondary", use_container_width=True):
-                        st.session_state.screening_results = []
-                        st.rerun()
+                with st.expander("🔍 Explainable AI Rationale (Why this score?)"):
+                    st.write(c["explanation"])
+                    st.caption(f"Direct Skills Overlap: {c['skill_score']}% • TF-IDF Semantic Similarity: {c['semantic_score']}%")
 
-                candidates = st.session_state.screening_results
-                for rank, c in enumerate(candidates, start=1):
-                    with st.container():
-                        st.markdown(
-                            f"""
-                            <div class="app-box">
-                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                                    <div>
-                                        <h4 style="margin: 0; color: #0F172A;">#{rank} {c['name'] if not st.session_state.blind_screening else f'Candidate #{rank}'}</h4>
-                                        <p style="margin: 2px 0 0 0; color: #64748B; font-size: 13px;">
-                                            File: <b>{c['filename']}</b> | Email: <b>{c['email'] if not st.session_state.blind_screening else 'Hidden (Blind Mode)'}</b>
-                                        </p>
-                                    </div>
-                                    <div style="text-align: right;">
-                                        <span style="font-size: 26px; font-weight: 700; color: #2563EB;">{c['match_score']}%</span>
-                                        <div style="font-size: 11px; color: #64748B;">Match Score</div>
-                                    </div>
-                                </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
+                st.markdown("</div>", unsafe_allow_html=True)
 
-                        st.progress(min(1.0, c["match_score"] / 100.0))
-
-                        col_sk1, col_sk2, col_stat = st.columns([5, 4, 3])
-                        with col_sk1:
-                            matched_html = " ".join([f'<span class="badge badge-green">✓ {s}</span>' for s in c["matched_skills"]]) if c["matched_skills"] else "None"
-                            st.markdown(f"**Matched Skills:** {matched_html}", unsafe_allow_html=True)
-                        with col_sk2:
-                            missing_html = " ".join([f'<span class="badge badge-red">✗ {s}</span>' for s in c["missing_skills"]]) if c["missing_skills"] else "None"
-                            st.markdown(f"**Missing Skills:** {missing_html}", unsafe_allow_html=True)
-                        with col_stat:
-                            new_status = st.selectbox(
-                                "Review Status",
-                                SCREENING_STATUSES,
-                                index=SCREENING_STATUSES.index(c["status"]) if c["status"] in SCREENING_STATUSES else 1,
-                                key=f"status_select_{rank}",
-                            )
-                            c["status"] = new_status
-
-                        with st.expander("🔍 Why did candidate receive this score? (Explainable AI Rationale)"):
-                            st.write(c["explanation"])
-                            st.caption(f"Direct Skill Score: {c['skill_score']}% • TF-IDF Semantic Score: {c['semantic_score']}%")
-
-                        st.markdown("</div>", unsafe_allow_html=True)
+        # Export & Download Section
+        st.markdown("---")
+        st.markdown("#### 📥 Export Screening Reports")
+        c_exp1, c_exp2 = st.columns(2)
+        with c_exp1:
+            csv_bytes = export_ranking_csv(candidates)
+            st.download_button(
+                label="📥 Download Rankings Spreadsheet (CSV)",
+                data=csv_bytes,
+                file_name="intellihire_candidate_rankings.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
+        with c_exp2:
+            c_names = [c["name"] for c in candidates]
+            sel_cand = st.selectbox("Select Candidate for Individual Report:", c_names, key="rep_cand_sel")
+            target_cand = next(c for c in candidates if c["name"] == sel_cand)
+            rep_text = generate_candidate_report(target_cand, st.session_state.current_jd_title)
+            st.download_button(
+                label=f"📄 Download {sel_cand} Report (.txt)",
+                data=rep_text,
+                file_name=f"IntelliHire_Report_{sel_cand.replace(' ', '_')}.txt",
+                mime="text/plain",
+                use_container_width=True,
+            )
 
 
 # ==============================================================================
-# PAGE 4: AI RESUME DOCTOR
+# PAGE 2: AI RESUME DOCTOR & PROJECT AUDIT
 # ==============================================================================
-elif nav == "4. 🩺 AI Resume Doctor":
-    st.markdown("### 🩺 AI Resume Doctor & Quality Audit")
-    st.caption("Provides beginner-friendly improvement suggestions, section checks, and formatting recommendations.")
+elif nav == "🩺 2. AI Resume Doctor & Projects":
+    st.markdown("### 🩺 AI Resume Doctor & Project Quality Audit")
+    st.caption("Audits resume structure, evaluates impact metrics, identifies detected projects, and provides actionable improvement tips.")
 
     if not st.session_state.uploaded_docs:
-        st.warning("Please upload a resume first to run AI Resume Doctor.")
+        st.info("👋 Upload a resume first in '1. Resume Screening' or click 'Load 4 Sample Resumes' in the left sidebar.")
     else:
         doc_names = [d.filename for d in st.session_state.uploaded_docs]
-        selected_doc_name = st.selectbox("Select Resume to Diagnose:", doc_names)
-        target_doc = next(d for d in st.session_state.uploaded_docs if d.filename == selected_doc_name)
+        sel_doc_name = st.selectbox("Select Resume to Diagnose:", doc_names)
+        target_doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc_name)
         profile = parse_resume_profile(target_doc.text, target_doc.filename)
-
         diag = diagnose_resume(target_doc.text, profile)
 
         st.markdown("<br>", unsafe_allow_html=True)
@@ -647,15 +486,15 @@ elif nav == "4. 🩺 AI Resume Doctor":
                 f"""
                 <div class="app-box" style="text-align: center;">
                     <div class="kpi-label">Resume Health Score</div>
-                    <div style="font-size: 42px; font-weight: 800; color: {score_color}; margin: 8px 0;">{score}/100</div>
-                    <div style="font-size: 13px; color: #64748B;">Based on structure, clarity & impact</div>
+                    <div style="font-size: 46px; font-weight: 800; color: {score_color}; margin: 8px 0;">{score}/100</div>
+                    <div style="font-size: 13px; color: #64748B;">Clarity, Structure & Impact</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
             if diag["missing_sections"]:
-                st.markdown("##### ⚠️ Missing Key Sections:")
+                st.markdown("##### ⚠️ Missing Standard Sections:")
                 for s in diag["missing_sections"]:
                     st.markdown(f"- ❌ {s}")
             else:
@@ -667,113 +506,17 @@ elif nav == "4. 🩺 AI Resume Doctor":
                 st.markdown(f"- {sugg}")
 
             st.markdown("---")
-            st.markdown("#### ✅ Detected Resume Strengths")
+            st.markdown("#### ✅ Detected Strengths")
             for strength in diag["strengths"]:
                 st.markdown(f"- ✔️ {strength}")
 
-
-# ==============================================================================
-# PAGE 5: SKILL GAP ANALYZER
-# ==============================================================================
-elif nav == "5. 📉 Skill Gap Analyzer":
-    st.markdown("### 📉 Skill Gap Analyzer")
-    st.caption("Visually compares the skills required by the job against those found in candidate resumes.")
-
-    if not st.session_state.screening_results:
-        st.info("Run screening first in '3. 🎯 Resume Screening' to populate skill gap charts.")
-    else:
-        candidates = st.session_state.screening_results
-        cand_names = [c["name"] for c in candidates]
-        selected_cand_name = st.selectbox("Select Candidate for Skill Gap Analysis:", cand_names)
-        cand = next(c for c in candidates if c["name"] == selected_cand_name)
-
-        col_g1, col_g2 = st.columns([5, 5])
-        with col_g1:
-            st.markdown("#### 🛠️ Skill Breakdown")
-            st.markdown(f"**Candidate:** `{cand['name']}` | **Match Score:** `{cand['match_score']}%`")
-
-            st.markdown("##### Matched Skills:")
-            if cand["matched_skills"]:
-                st.markdown(" ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in cand["matched_skills"]]), unsafe_allow_html=True)
-            else:
-                st.caption("No required skills matched.")
-
-            st.markdown("##### Missing Skills:")
-            if cand["missing_skills"]:
-                st.markdown(" ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in cand["missing_skills"]]), unsafe_allow_html=True)
-            else:
-                st.success("Zero missing skills! Candidate has complete coverage.")
-
-        with col_g2:
-            st.markdown("#### 📊 Skill Distribution Chart")
-            fig_gap = go.Figure(data=[go.Pie(
-                labels=["Matched Skills", "Missing Skills"],
-                values=[len(cand["matched_skills"]), len(cand["missing_skills"])],
-                hole=0.6,
-                marker=dict(colors=["#10B981", "#EF4444"]),
-            )])
-            fig_gap.update_layout(margin=dict(l=10, r=10, t=20, b=10), paper_bgcolor="rgba(0,0,0,0)")
-            st.plotly_chart(fig_gap, use_container_width=True)
-
+        # Extracted Projects Section (Consolidated here!)
         st.markdown("---")
-        st.markdown("#### 📚 Recommended Learning Suggestions to Close Skill Gaps")
-        if cand["missing_skills"]:
-            for ms in cand["missing_skills"]:
-                st.markdown(f"- **Learn {ms.title()}**: Practice fundamental tutorials and build a mini-project demonstrating {ms.title()} integration.")
-        else:
-            st.success("Candidate already satisfies all core technical skills for this role!")
-
-
-# ==============================================================================
-# PAGE 6: BLIND SCREENING
-# ==============================================================================
-elif nav == "6. 🕶️ Blind Screening":
-    st.markdown("### 🕶️ Blind Resume Screening (Anti-Bias Mode)")
-    st.caption("Eliminates unconscious bias by masking candidate names, emails, and direct contact identifiers.")
-
-    blind_active = st.toggle("Enable Blind Screening Mode", value=st.session_state.blind_screening)
-    st.session_state.blind_screening = blind_active
-
-    if blind_active:
-        st.success("🕶️ Blind Screening is ACTIVE. Candidate names and contact details are masked throughout screening tables.")
-    else:
-        st.info("Blind screening is currently disabled. Toggle above to mask candidate personal information.")
-
-    st.markdown(
-        """
-        <div class="app-box" style="margin-top: 20px;">
-            <h4 style="margin: 0; color: #0F172A;">⚖️ Why Blind Screening Matters</h4>
-            <p style="color: #64748B; font-size: 14px; margin-top: 6px;">
-                Studies show that recruiter perception can be subconsciously influenced by candidate names, gender,
-                or background. Blind Screening ensures that candidates are shortlisted strictly on demonstrable
-                technical competence, relevant projects, and educational qualifications.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-# ==============================================================================
-# PAGE 7: PROJECT INTELLIGENCE
-# ==============================================================================
-elif nav == "7. 💡 Project Intelligence":
-    st.markdown("### 💡 Project Intelligence")
-    st.caption("Identifies and highlights projects mentioned in resumes and evaluates their relevance.")
-
-    if not st.session_state.uploaded_docs:
-        st.warning("Upload resumes to extract projects.")
-    else:
-        doc_names = [d.filename for d in st.session_state.uploaded_docs]
-        sel_doc = st.selectbox("Select Resume to Inspect Projects:", doc_names)
-        doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc)
-        profile = parse_resume_profile(doc.text, doc.filename)
-
+        st.markdown(f"#### 💡 Detected Projects in `{sel_doc_name}`")
         projects = profile.get("projects", [])
         if not projects:
-            st.info("No projects could be distinctly extracted from this resume.")
+            st.info("No projects could be distinctly extracted. Add a clear 'Projects' section with bullet points.")
         else:
-            st.markdown(f"#### Detected Projects ({len(projects)})")
             for idx, p in enumerate(projects, start=1):
                 with st.container():
                     st.markdown(
@@ -785,23 +528,184 @@ elif nav == "7. 💡 Project Intelligence":
                         unsafe_allow_html=True,
                     )
                     if p.get("skills"):
-                        st.markdown("**Technologies Used:** " + " ".join([f'<span class="badge badge-purple">{s}</span>' for s in p['skills']]), unsafe_allow_html=True)
+                        st.markdown("**Technologies Detected:** " + " ".join([f'<span class="badge badge-purple">{s}</span>' for s in p['skills']]), unsafe_allow_html=True)
                     st.markdown("</div>", unsafe_allow_html=True)
 
 
 # ==============================================================================
-# PAGE 8: INTERVIEW QUESTIONS
+# PAGE 3: CAREER FIT, SALARY & YOUTUBE ROADMAPS (NEW GAME CHANGER!)
 # ==============================================================================
-elif nav == "8. ❓ Interview Questions":
-    st.markdown("### ❓ Local Interview Question Generator")
-    st.caption("Generates conceptual, technical, and project-based interview questions tailored to the candidate's skills.")
+elif nav == "🗺️ 3. Career Fit, Salary & YouTube Roadmaps":
+    st.markdown("### 🗺️ AI Career Fit, Expected Salary & YouTube Learning Roadmaps")
+    st.caption("Discovers which tech jobs you are eligible for, expected fresher/experienced salary, hiring companies, and curated free YouTube courses.")
+
+    # Option 1: From Uploaded Resume, or Option 2: Custom Skills Selection
+    if st.session_state.uploaded_docs:
+        doc_names = [d.filename for d in st.session_state.uploaded_docs]
+        sel_doc_career = st.selectbox("Select Resume to Analyze Career Fit:", doc_names)
+        chosen_doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc_career)
+        profile = parse_resume_profile(chosen_doc.text, chosen_doc.filename)
+        detected_skills = profile.get("skills", [])
+    else:
+        detected_skills = ["python", "sql"]
+        st.info("Upload your resume in '1. Resume Screening' or test with custom skills below:")
+
+    c_s1, c_s2 = st.columns([7, 5])
+    with c_s1:
+        popular_skills = [
+            "python", "html", "css", "javascript", "react", "node.js", "sql",
+            "django", "fastapi", "mongodb", "postgresql", "docker", "git",
+            "machine learning", "pandas", "excel", "linux", "c++", "java", "selenium",
+        ]
+        user_skills = st.multiselect(
+            "Skills evaluated (Auto-detected from resume or customize):",
+            popular_skills,
+            default=[s for s in detected_skills if s in popular_skills] or ["python", "sql"],
+        )
+    with c_s2:
+        eng_level = st.selectbox(
+            "English Communication Level:",
+            ["Moderate / Baat samajh aur bol leta hu", "Basic / Thodi bahut", "Fluent / Professional English"],
+            index=0,
+        )
+
+    career_matches = recommend_careers(candidate_skills=user_skills, english_level=eng_level)
+
+    st.markdown("---")
+    st.markdown(f"#### 🎯 Recommended Career Options Based on Your Skills ({len(career_matches)} Matches)")
+
+    for idx, match in enumerate(career_matches, start=1):
+        readiness = match["readiness_score"]
+        tier_color = "#10B981" if readiness >= 60 else ("#F59E0B" if readiness >= 30 else "#64748B")
+
+        with st.container():
+            st.markdown(
+                f"""
+                <div class="app-box" style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
+                        <div>
+                            <h3 style="margin: 0; color: #0F172A;">#{idx} {match['role']}</h3>
+                            <div style="margin-top: 6px;">
+                                <span class="badge" style="background-color: #EDE9FE; color: #6D28D9; font-size: 13px; padding: 4px 12px;">
+                                    Category: {match['category']}
+                                </span>
+                                <span class="badge badge-blue" style="font-size: 13px; padding: 4px 12px;">
+                                    Match Readiness: {readiness}%
+                                </span>
+                            </div>
+                        </div>
+                        <div style="text-align: right; min-width: 220px; margin-top: 6px;">
+                            <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase;">Expected Salary (Fresher)</div>
+                            <div style="font-size: 22px; font-weight: 800; color: #10B981;">{match['salary_fresher']}</div>
+                            <div style="font-size: 12px; color: #2563EB; font-weight: 600;">{match['salary_experienced']}</div>
+                        </div>
+                    </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            st.progress(min(1.0, readiness / 100.0))
+
+            col_m1, col_m2 = st.columns([6, 6])
+            with col_m1:
+                st.markdown("##### 🏢 Target Companies Hiring:")
+                for comp in match["target_companies"]:
+                    st.markdown(f"- 🏛️ {comp}")
+
+                st.markdown("##### 🛠️ Skills Status:")
+                matched_str = " ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in match["matched_skills"]]) if match["matched_skills"] else "None yet"
+                st.markdown(f"**Matched Skills:** {matched_str}", unsafe_allow_html=True)
+
+                if match["missing_core_skills"]:
+                    missing_str = " ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in match["missing_core_skills"]])
+                    st.markdown(f"**Missing Core Skills:** {missing_str}", unsafe_allow_html=True)
+
+            with col_m2:
+                st.markdown("##### 🗺️ Step-by-Step Learning Roadmap:")
+                for step in match["learning_roadmap"]:
+                    st.markdown(f"**{step}**")
+
+                st.markdown("##### 📺 Best Free YouTube Lectures (Hindi & English):")
+                for yt in match["youtube_recommendations"]:
+                    yt_url = f"https://www.youtube.com/results?search_query={yt['search_query'].replace(' ', '+')}"
+                    st.markdown(
+                        f"- 🔴 **[{yt['channel']}]({yt_url})**: *{yt['topic']}* "
+                        f"<a href='{yt_url}' target='_blank' style='text-decoration:none; color: #DC2626; font-weight: 600;'>[Open in YouTube ↗]</a>",
+                        unsafe_allow_html=True,
+                    )
+
+            st.markdown("</div>", unsafe_allow_html=True)
+
+
+# ==============================================================================
+# PAGE 4: SKILL GAP & TALENT POOL ANALYTICS
+# ==============================================================================
+elif nav == "📈 4. Skill Gap & Talent Pool Analytics":
+    st.markdown("### 📈 Skill Gap Analytics & Cohort Distribution")
+    st.caption("Visualizes skill coverage across candidate pool, score distributions, and qualification status.")
+
+    db_metrics = get_overall_database_metrics()
+    active_screened = len(st.session_state.screening_results)
+    active_shortlisted = len([c for c in st.session_state.screening_results if c.get("status") == "Shortlisted" or c.get("match_score", 0) >= 70])
+    active_avg_score = round(sum(c.get("match_score", 0) for c in st.session_state.screening_results) / max(1, active_screened), 1) if active_screened else 0.0
+
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        st.markdown(f"""<div class="kpi-card"><div class="kpi-label">Active Resumes</div><div class="kpi-value">{len(st.session_state.uploaded_docs)}</div><div style="font-size: 11px; color: #64748B;">Ready for Screening</div></div>""", unsafe_allow_html=True)
+    with k2:
+        st.markdown(f"""<div class="kpi-card kpi-card-purple"><div class="kpi-label">Lifetime Screened</div><div class="kpi-value">{db_metrics['total_screened'] + active_screened}</div><div style="font-size: 11px; color: #7C3AED;">Across {db_metrics['total_sessions']} Sessions</div></div>""", unsafe_allow_html=True)
+    with k3:
+        st.markdown(f"""<div class="kpi-card kpi-card-green"><div class="kpi-label">Shortlisted Candidates</div><div class="kpi-value">{active_shortlisted if active_screened else db_metrics['total_shortlisted']}</div><div style="font-size: 11px; color: #10B981;">Score &ge; 70%</div></div>""", unsafe_allow_html=True)
+    with k4:
+        st.markdown(f"""<div class="kpi-card kpi-card-amber"><div class="kpi-label">Average Match Score</div><div class="kpi-value">{active_avg_score if active_screened else db_metrics['lifetime_avg_score']}%</div><div style="font-size: 11px; color: #F59E0B;">Candidate Cohort</div></div>""", unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    if not st.session_state.screening_results:
+        st.info("Screen resumes in '1. Resume Screening' to populate interactive charts.")
+    else:
+        c_chart1, c_chart2 = st.columns([6, 4])
+        with c_chart1:
+            st.markdown("#### 📊 Candidate Score Distribution")
+            scores = [c["match_score"] for c in st.session_state.screening_results]
+            names = [c["name"] for c in st.session_state.screening_results]
+            fig = px.bar(
+                x=names,
+                y=scores,
+                color=scores,
+                color_continuous_scale="Blues",
+                labels={"x": "Candidate", "y": "Match Score (%)"},
+            )
+            fig.update_layout(yaxis=dict(range=[0, 105]), paper_bgcolor="rgba(0,0,0,0)")
+            st.plotly_chart(fig, use_container_width=True)
+
+        with c_chart2:
+            st.markdown("#### 🎯 Qualification Status")
+            statuses = [c.get("status", "Under Review") for c in st.session_state.screening_results]
+            s_counts = pd.Series(statuses).value_counts()
+            fig_donut = px.pie(
+                values=s_counts.values,
+                names=s_counts.index,
+                hole=0.55,
+                color_discrete_sequence=["#10B981", "#F59E0B", "#EF4444", "#2563EB"],
+            )
+            fig_donut.update_layout(margin=dict(l=10, r=10, t=20, b=10), paper_bgcolor="rgba(0,0,0,0)")
+            st.plotly_chart(fig_donut, use_container_width=True)
+
+
+# ==============================================================================
+# PAGE 5: AI INTERVIEW QUESTION GENERATOR
+# ==============================================================================
+elif nav == "❓ 5. AI Interview Question Generator":
+    st.markdown("### ❓ AI Interview Question Generator & Anomaly Alerts")
+    st.caption("Generates tailored conceptual, technical, and project-based interview questions based on candidate profile.")
 
     if not st.session_state.uploaded_docs:
-        st.warning("Upload resumes or load sample resumes first.")
+        st.info("Please upload resumes or load sample resumes first.")
     else:
         doc_names = [d.filename for d in st.session_state.uploaded_docs]
-        sel_doc = st.selectbox("Select Candidate for Interview Preparation:", doc_names)
-        doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc)
+        sel_doc_q = st.selectbox("Select Candidate for Interview Preparation:", doc_names)
+        doc = next(d for d in st.session_state.uploaded_docs if d.filename == sel_doc_q)
         profile = parse_resume_profile(doc.text, doc.filename)
 
         jd_skills = analyze_job_description(st.session_state.current_jd_text)["required_skills"]
@@ -822,7 +726,6 @@ elif nav == "8. ❓ Interview Questions":
             for q in questions["project"]:
                 st.markdown(f"- 🎯 **{q}**")
 
-            # Consistency Alerts
             st.markdown("---")
             st.markdown("#### ⚠️ Consistency & Verification Alerts")
             alerts = check_resume_consistency(doc.text, profile)
@@ -831,100 +734,3 @@ elif nav == "8. ❓ Interview Questions":
                     st.warning(f"**{a['type']}**: {a['message']}")
             else:
                 st.success("No timeline anomalies or keyword stuffing detected!")
-
-
-# ==============================================================================
-# PAGE 9: SCREENING HISTORY
-# ==============================================================================
-elif nav == "9. 📜 Screening History":
-    st.markdown("### 📜 SQLite Screening History")
-    st.caption("View and inspect all past screening runs stored in the local SQLite database.")
-
-    sessions = get_all_sessions()
-    if not sessions:
-        st.info("No past sessions found in SQLite database.")
-    else:
-        col_s1, col_s2 = st.columns([8, 3])
-        session_options = {f"{s['session_id']} - {s['job_title']} ({s['total_resumes']} Resumes, Avg: {s['average_score']}%)": s["session_id"] for s in sessions}
-        with col_s1:
-            selected_session_key = st.selectbox("Select Past Screening Session to Inspect:", list(session_options.keys()))
-            selected_session_id = session_options[selected_session_key]
-        with col_s2:
-            st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-            if st.button("🗑️ Delete This Session", type="secondary", use_container_width=True):
-                delete_session(selected_session_id)
-                st.success(f"Deleted session {selected_session_id}!")
-                st.rerun()
-
-        candidates = get_session_candidates(selected_session_id)
-        st.markdown(f"#### Candidates from Session `{selected_session_id}` ({len(candidates)} records)")
-
-        if candidates:
-            records = []
-            for c in candidates:
-                records.append({
-                    "Candidate Name": c["candidate_name"],
-                    "Resume File": c["filename"],
-                    "Match Score": f"{c['match_score']:.1f}%",
-                    "Status": c["status"],
-                    "Matched Skills": ", ".join(c["matched_skills"]),
-                    "Missing Skills": ", ".join(c["missing_skills"]),
-                })
-            st.dataframe(pd.DataFrame(records), use_container_width=True, hide_index=True)
-
-        st.markdown("---")
-        with st.expander("⚠️ Danger Zone: Clear Entire Database History"):
-            st.write("This will permanently delete all saved screening sessions and candidate results from the local SQLite database.")
-            if st.button("🗑️ Delete All Database Records", type="secondary"):
-                clear_all_records()
-                st.session_state.screening_results = []
-                st.success("All past screening records deleted from SQLite database!")
-                st.rerun()
-
-
-# ==============================================================================
-# PAGE 10: REPORTS & EXPORT
-# ==============================================================================
-elif nav == "10. 📑 Reports":
-    st.markdown("### 📑 Reports & Downloads")
-    st.caption("Export candidate ranking spreadsheets and individual candidate screening reports.")
-
-    if not st.session_state.screening_results:
-        st.info("Please screen resumes first to generate exportable reports.")
-    else:
-        candidates = st.session_state.screening_results
-
-        col_rep1, col_rep2 = st.columns([6, 6])
-        with col_rep1:
-            st.markdown("#### 📥 Export Candidate Ranking (CSV)")
-            csv_bytes = export_ranking_csv(candidates)
-            st.download_button(
-                label="Download Ranking Spreadsheet (CSV)",
-                data=csv_bytes,
-                file_name="intellihire_candidate_rankings.csv",
-                mime="text/csv",
-                use_container_width=True,
-            )
-
-        with col_rep2:
-            st.markdown("#### 📄 Export Individual Candidate Report")
-            c_names = [c["name"] for c in candidates]
-            sel_c = st.selectbox("Select Candidate for Report Download:", c_names)
-            chosen_c = next(c for c in candidates if c["name"] == sel_c)
-            report_text = generate_candidate_report(chosen_c, st.session_state.current_jd_title)
-
-            st.download_button(
-                label=f"Download {sel_c} Report (.txt)",
-                data=report_text,
-                file_name=f"IntelliHire_Report_{sel_c.replace(' ', '_')}.txt",
-                mime="text/plain",
-                use_container_width=True,
-            )
-
-        st.markdown("---")
-        st.markdown("#### 🌐 Multi-Job Comparison for Top Candidate")
-        top_cand = candidates[0]
-        multi_matches = match_against_multiple_jobs(top_cand["raw_text"], top_cand["profile"])
-        df_multi = pd.DataFrame(multi_matches)[["role", "experience", "match_score", "status"]]
-        df_multi.columns = ["Job Role", "Experience Level", "Match Score (%)", "Recommendation"]
-        st.dataframe(df_multi, use_container_width=True, hide_index=True)
