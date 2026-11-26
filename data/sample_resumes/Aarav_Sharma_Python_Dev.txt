@@ -1,0 +1,23 @@
+AARAV SHARMA
+Bangalore, India | aarav.sharma.dev@fictional.com | +91 98765 43210 | github.com/aarav-dev
+
+PROFESSIONAL SUMMARY
+Passionate Python Developer with 2 years of experience building scalable backend microservices, REST APIs, and database solutions using Python, FastAPI, Django, and PostgreSQL.
+
+EDUCATION
+B.Tech in Computer Science and Engineering
+VTU Bangalore, 2022
+
+TECHNICAL SKILLS
+Python, Django, FastAPI, REST API, SQL, PostgreSQL, Docker, Git, Unit Testing, PyTest, Linux, Redis
+
+WORK EXPERIENCE
+Junior Python Developer | Apex Cloud Systems, Bangalore
+July 2022 - Present
+- Built and maintained RESTful backend APIs using FastAPI and PostgreSQL, serving over 100,000 requests daily.
+- Implemented automated test suites using PyTest, achieving 85% code coverage.
+- Containerized local development environments using Docker and automated CI/CD with Git.
+
+PROJECTS
+- Inventory Management API: High-performance microservice developed with Python FastAPI and PostgreSQL.
+- Task Scheduler Service: Asynchronous background worker implemented using Python and Redis queue.

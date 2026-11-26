@@ -1,0 +1,23 @@
+ROHAN VERMA
+Hyderabad, India | rohan.verma.ai@fictional.com | +91 99887 76655 | github.com/rohan-ml
+
+PROFESSIONAL SUMMARY
+Machine Learning Engineer with 2.5 years of experience researching, implementing, and deploying predictive ML models and NLP classification pipelines using Scikit-Learn, PyTorch, and Python.
+
+EDUCATION
+M.Tech in Artificial Intelligence & Computer Science
+IIIT Hyderabad, 2022
+
+TECHNICAL SKILLS
+Python, Machine Learning, Scikit-Learn, PyTorch, Pandas, NumPy, NLP, Deep Learning, SQL, Docker, Git, FastAPI
+
+WORK EXPERIENCE
+Machine Learning Engineer | NeuroTech Solutions, Hyderabad
+September 2022 - Present
+- Developed natural language processing (NLP) document classification models with Scikit-Learn and PyTorch.
+- Conducted feature engineering and cross-validation, improving model accuracy by 14%.
+- Containerized model inference microservices with Docker and deployed them via FastAPI endpoints.
+
+PROJECTS
+- Customer Review Sentiment Analyzer: End-to-end NLP text classification pipeline built with Python and Scikit-Learn.
+- Predictive Churn System: Supervised machine learning model achieving 89% F1-score on customer datasets.

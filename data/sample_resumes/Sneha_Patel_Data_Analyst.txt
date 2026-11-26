@@ -1,0 +1,23 @@
+SNEHA PATEL
+Mumbai, India | sneha.patel.data@fictional.com | +91 91234 56789 | linkedin.com/in/snehapatel-mock
+
+PROFESSIONAL SUMMARY
+Detail-oriented Data Analyst with 1.5 years of experience transforming raw business metrics into actionable insights using Python Pandas, SQL, Excel, and Power BI.
+
+EDUCATION
+B.Sc. in Statistics & Data Science
+Mumbai University, 2023
+
+TECHNICAL SKILLS
+Python, SQL, Pandas, NumPy, Excel, Power BI, Tableau, Data Analysis, Data Visualization, Statistics, Git
+
+WORK EXPERIENCE
+Data Analyst Associate | Insight Global Analytics, Mumbai
+August 2023 - Present
+- Analyzed regional retail transaction data using SQL queries and Python Pandas.
+- Built interactive executive sales dashboards in Power BI used weekly by regional managers.
+- Cleaned and prepared large datasets containing over 500,000 customer records.
+
+PROJECTS
+- E-Commerce Customer Retention Dashboard: Interactive Power BI dashboard analyzing customer churn patterns.
+- Retail Sales Trend Predictor: Data cleaning and exploratory analysis pipeline built in Python Pandas.

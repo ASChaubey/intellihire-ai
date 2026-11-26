@@ -1,0 +1,23 @@
+POOJA NAIR
+Pune, India | pooja.nair.web@fictional.com | +91 94567 12345 | github.com/pooja-webdev
+
+PROFESSIONAL SUMMARY
+Creative Full Stack Web Developer with 2 years of experience developing responsive user interfaces and backend applications using HTML5, CSS3, JavaScript, React, Node.js, and MongoDB.
+
+EDUCATION
+B.E. in Information Technology
+Pune University, 2022
+
+TECHNICAL SKILLS
+HTML, CSS, JavaScript, React, Node.js, Express, MongoDB, Git, Tailwind CSS, REST API, Postman
+
+WORK EXPERIENCE
+Frontend & Web Developer | PixelCraft Studio, Pune
+October 2022 - Present
+- Designed and built responsive client web applications using React.js and Tailwind CSS.
+- Developed backend REST APIs in Node.js and Express, integrated with MongoDB Atlas.
+- Optimized frontend assets, reducing webpage load times by 30%.
+
+PROJECTS
+- Collaboration Task Board: Kanban-style web application built with React, Node.js, and MongoDB.
+- Portfolio Showcase: Responsive web portal built using HTML5, CSS, and modern JavaScript.
