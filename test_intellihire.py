@@ -74,11 +74,11 @@ class TestIntelliHireAI(unittest.TestCase):
         self.assertEqual(eval_res["status"], "Shortlisted")
 
     def test_multi_job_matching(self):
-        """Test comparing one resume against 4 standard jobs."""
+        """Test comparing one resume against standard jobs."""
         doc = extract_resume_text(self.sample_txt)
         profile = parse_resume_profile(doc.text, doc.filename)
         multi_matches = match_against_multiple_jobs(doc.text, profile)
-        self.assertEqual(len(multi_matches), 4)
+        self.assertEqual(len(multi_matches), 6)
         # Top role for Aarav should be Python Developer
         self.assertEqual(multi_matches[0]["role"], "Python Developer")
 
