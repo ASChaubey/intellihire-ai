@@ -90,19 +90,18 @@ def extract_experience(text: str) -> str:
 def extract_skills(text: str) -> List[str]:
     """Matches text against the master technical skills database."""
     text_lower = text.lower()
-    found: Set[str] = set()
+    found: set = set()
 
     for skill in MASTER_SKILLS:
-        # Strict boundary for short skills
-        if len(skill) <= 2:
-            pat = rf"\b{re.escape(skill)}\b"
-        elif skill in ["c++", "c#", ".net"]:
-            pat = rf"(?:\b|(?<=\s)){re.escape(skill)}(?=\s|[\.,;\)]|$)"
-        else:
-            pat = rf"\b{re.escape(skill)}\b"
+        s_clean = skill.strip()
+        if not s_clean:
+            continue
+        start_bound = r"(?:^|[\s,;/()\[\]{}–—-])" if not s_clean[0].isalnum() else r"\b"
+        end_bound = r"(?:$|[\s,;/()\[\]{}–—-])" if not s_clean[-1].isalnum() else r"\b"
+        pat = rf"{start_bound}{re.escape(s_clean)}{end_bound}"
 
         if re.search(pat, text_lower, re.IGNORECASE):
-            found.add(normalize_skill(skill))
+            found.add(normalize_skill(s_clean))
 
     return sorted(list(found))
 

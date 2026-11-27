@@ -154,6 +154,10 @@ def init_session():
         st.session_state.screening_results = []
     if "blind_screening" not in st.session_state:
         st.session_state.blind_screening = False
+    if "threshold_shortlist" not in st.session_state:
+        st.session_state.threshold_shortlist = 55
+    if "threshold_review" not in st.session_state:
+        st.session_state.threshold_review = 35
 
 
 init_session()
@@ -286,32 +290,43 @@ if nav == "🎯 1. Resume Screening & Ranking":
     # Right: Job Description Selection
     with c_jd:
         st.markdown("#### 📝 Step 2: Target Job Description")
+        role_options = list(SAMPLE_JOB_DESCRIPTIONS.keys()) + ["📝 Custom Job Description (Paste Your Own)"]
         selected_role = st.selectbox(
-            "Select Pre-Built Job Role:",
-            list(SAMPLE_JOB_DESCRIPTIONS.keys()),
+            "Select Pre-Built Job Role or Custom JD:",
+            role_options,
             index=0,
         )
-        role_info = SAMPLE_JOB_DESCRIPTIONS[selected_role]
-        st.session_state.current_jd_title = selected_role
-        st.session_state.current_jd_text = role_info["description"]
+        if selected_role == "📝 Custom Job Description (Paste Your Own)":
+            st.session_state.current_jd_title = "Custom Job Description"
+            custom_input = st.text_area(
+                "Paste Custom Job Description:",
+                value=st.session_state.current_jd_text if st.session_state.current_jd_title == "Custom Job Description" else "",
+                height=160,
+                placeholder="Paste the target job description here (skills, responsibilities, tools)...",
+            )
+            st.session_state.current_jd_text = custom_input
+        else:
+            role_info = SAMPLE_JOB_DESCRIPTIONS[selected_role]
+            st.session_state.current_jd_title = selected_role
+            st.session_state.current_jd_text = role_info["description"]
 
-        st.markdown(
-            f"""
-            <div style="background-color: #F8FAFC; padding: 10px 14px; border-radius: 8px; border: 1px solid #E2E8F0; margin-bottom: 10px;">
-                <b>Fresher Salary:</b> <span style="color: #10B981; font-weight: 700;">{role_info['salary_fresher']}</span> | 
-                <b>Exp:</b> {role_info['experience']}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+            st.markdown(
+                f"""
+                <div style="background-color: #F8FAFC; padding: 10px 14px; border-radius: 8px; border: 1px solid #E2E8F0; margin-bottom: 10px;">
+                    <b>Fresher Salary:</b> <span style="color: #10B981; font-weight: 700;">{role_info['salary_fresher']}</span> | 
+                    <b>Exp:</b> {role_info['experience']}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
-        with st.expander("✏️ View or Edit Job Description Text", expanded=False):
-            jd_custom = st.text_area("Underlying JD Text", value=st.session_state.current_jd_text, height=120)
-            st.session_state.current_jd_text = jd_custom
+            with st.expander("✏️ View or Edit Job Description Text", expanded=False):
+                jd_custom = st.text_area("Underlying JD Text", value=st.session_state.current_jd_text, height=120)
+                st.session_state.current_jd_text = jd_custom
 
     st.markdown("---")
 
-    # Anti-Bias Blind Screening Toggle + Run Button
+    # Anti-Bias Blind Screening Toggle & Screening Threshold Controls
     col_blind, col_run = st.columns([5, 7])
     with col_blind:
         blind_mode = st.toggle(
@@ -323,6 +338,30 @@ if nav == "🎯 1. Resume Screening & Ranking":
     with col_run:
         btn_screen = st.button("🚀 Screen & Rank All Resumes", type="primary", use_container_width=True)
 
+    with st.expander("⚙️ Recruiter Screening Cutoffs & Scoring Settings", expanded=False):
+        col_t1, col_t2 = st.columns(2)
+        with col_t1:
+            st.session_state.threshold_shortlist = st.slider(
+                "Shortlist Threshold (High Fit %)",
+                min_value=40,
+                max_value=85,
+                value=int(st.session_state.threshold_shortlist),
+                help="Candidates with composite match above this score are Shortlisted for interview.",
+            )
+        with col_t2:
+            st.session_state.threshold_review = st.slider(
+                "Under Review Threshold (Eligible %)",
+                min_value=20,
+                max_value=55,
+                value=int(st.session_state.threshold_review),
+                help="Candidates between this cutoff and shortlist are marked Under Review.",
+            )
+        st.caption(
+            f"🎯 Current Cutoffs: **Shortlisted** ≥ {st.session_state.threshold_shortlist}% | "
+            f"**Under Review** ≥ {st.session_state.threshold_review}% | "
+            f"**Low Match** < {st.session_state.threshold_review}%"
+        )
+
     if btn_screen:
         if not st.session_state.uploaded_docs:
             st.warning("Please upload resumes or click 'Load 4 Sample Resumes' in sidebar first.")
@@ -330,6 +369,7 @@ if nav == "🎯 1. Resume Screening & Ranking":
             with st.spinner("Analyzing resumes, matching technical skills, and computing TF-IDF similarity..."):
                 jd_analysis = analyze_job_description(st.session_state.current_jd_text)
                 req_skills = jd_analysis["required_skills"]
+                pref_skills = jd_analysis.get("preferred_skills", [])
 
                 results = []
                 for doc in st.session_state.uploaded_docs:
@@ -339,6 +379,9 @@ if nav == "🎯 1. Resume Screening & Ranking":
                         candidate_profile=profile,
                         jd_text=st.session_state.current_jd_text,
                         required_skills=req_skills,
+                        preferred_skills=pref_skills,
+                        threshold_shortlist=float(st.session_state.threshold_shortlist),
+                        threshold_review=float(st.session_state.threshold_review),
                     )
                     results.append({
                         "name": profile["name"],
@@ -349,6 +392,7 @@ if nav == "🎯 1. Resume Screening & Ranking":
                         "semantic_score": match_data["semantic_score"],
                         "matched_skills": match_data["matched_skills"],
                         "missing_skills": match_data["missing_skills"],
+                        "matched_pref": match_data.get("matched_pref", []),
                         "status": match_data["status"],
                         "experience": profile["experience"],
                         "education": profile["education"],
@@ -383,9 +427,12 @@ if nav == "🎯 1. Resume Screening & Ranking":
                 st.rerun()
 
         candidates = st.session_state.screening_results
+        shortlist_cutoff = float(st.session_state.get("threshold_shortlist", 55))
+        review_cutoff = float(st.session_state.get("threshold_review", 35))
+
         for rank, c in enumerate(candidates, start=1):
             score = c["match_score"]
-            score_color = "#10B981" if score >= 70 else ("#F59E0B" if score >= 45 else "#EF4444")
+            score_color = "#10B981" if score >= shortlist_cutoff else ("#F59E0B" if score >= review_cutoff else "#EF4444")
             display_name = f"Candidate #{rank}" if st.session_state.blind_screening else c["name"]
             display_email = "Hidden (Blind Mode)" if st.session_state.blind_screening else c["email"]
 
@@ -414,6 +461,9 @@ if nav == "🎯 1. Resume Screening & Ranking":
                 col_s1, col_s2, col_stat = st.columns([5, 4, 3])
                 with col_s1:
                     matched_html = " ".join([f'<span class="badge badge-green">✓ {s.upper()}</span>' for s in c["matched_skills"]]) if c["matched_skills"] else "None"
+                    if c.get("matched_pref"):
+                        pref_html = " ".join([f'<span class="badge badge-purple">★ {s.upper()} (BONUS)</span>' for s in c["matched_pref"]])
+                        matched_html += f"<br><span style='font-size: 12px; color: #6D28D9;'>Preferred:</span> {pref_html}"
                     st.markdown(f"**Matched Skills:** {matched_html}", unsafe_allow_html=True)
                 with col_s2:
                     missing_html = " ".join([f'<span class="badge badge-red">✗ {s.upper()}</span>' for s in c["missing_skills"]]) if c["missing_skills"] else "None"
@@ -646,7 +696,8 @@ elif nav == "📈 4. Skill Gap & Talent Pool Analytics":
 
     db_metrics = get_overall_database_metrics()
     active_screened = len(st.session_state.screening_results)
-    active_shortlisted = len([c for c in st.session_state.screening_results if c.get("status") == "Shortlisted" or c.get("match_score", 0) >= 70])
+    shortlist_cut = float(st.session_state.get("threshold_shortlist", 55))
+    active_shortlisted = len([c for c in st.session_state.screening_results if c.get("status") == "Shortlisted" or c.get("match_score", 0) >= shortlist_cut])
     active_avg_score = round(sum(c.get("match_score", 0) for c in st.session_state.screening_results) / max(1, active_screened), 1) if active_screened else 0.0
 
     k1, k2, k3, k4 = st.columns(4)
@@ -655,7 +706,7 @@ elif nav == "📈 4. Skill Gap & Talent Pool Analytics":
     with k2:
         st.markdown(f"""<div class="kpi-card kpi-card-purple"><div class="kpi-label">Lifetime Screened</div><div class="kpi-value">{db_metrics['total_screened'] + active_screened}</div><div style="font-size: 11px; color: #7C3AED;">Across {db_metrics['total_sessions']} Sessions</div></div>""", unsafe_allow_html=True)
     with k3:
-        st.markdown(f"""<div class="kpi-card kpi-card-green"><div class="kpi-label">Shortlisted Candidates</div><div class="kpi-value">{active_shortlisted if active_screened else db_metrics['total_shortlisted']}</div><div style="font-size: 11px; color: #10B981;">Score &ge; 70%</div></div>""", unsafe_allow_html=True)
+        st.markdown(f"""<div class="kpi-card kpi-card-green"><div class="kpi-label">Shortlisted Candidates</div><div class="kpi-value">{active_shortlisted if active_screened else db_metrics['total_shortlisted']}</div><div style="font-size: 11px; color: #10B981;">Score &ge; {int(shortlist_cut)}%</div></div>""", unsafe_allow_html=True)
     with k4:
         st.markdown(f"""<div class="kpi-card kpi-card-amber"><div class="kpi-label">Average Match Score</div><div class="kpi-value">{active_avg_score if active_screened else db_metrics['lifetime_avg_score']}%</div><div style="font-size: 11px; color: #F59E0B;">Candidate Cohort</div></div>""", unsafe_allow_html=True)
 
